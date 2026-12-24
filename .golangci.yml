@@ -1,0 +1,38 @@
+version: "2"
+
+linters:
+  enable:
+    - errcheck
+    - govet
+    - ineffassign
+    - staticcheck
+    - unused
+    - bodyclose
+    - errorlint
+    - forbidigo
+  settings:
+    forbidigo:
+      forbid:
+        - pattern: '^fmt\.Print.*$'
+          msg: "Use log/slog instead of fmt.Print*"
+        - pattern: '^log\.(Print|Printf|Println|Fatal|Fatalf|Panic).*$'
+          msg: "Use log/slog instead of standard log package"
+  exclusions:
+    generated: lax
+    paths:
+      - internal/store
+      - '.*_templ\.go$'
+
+formatters:
+  enable:
+    - gofmt
+    - goimports
+  settings:
+    goimports:
+      local-prefixes:
+        - github.com/nerdarceuid/smart-inventory-system
+  exclusions:
+    generated: lax
+    paths:
+      - internal/store
+      - '.*_templ\.go$'

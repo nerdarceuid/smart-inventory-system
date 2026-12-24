@@ -1,0 +1,15 @@
+root = "."
+tmp_dir = "tmp"
+
+[build]
+  cmd = "templ generate && go build -o ./tmp/server ./cmd/server"
+  entrypoint = "./tmp/server"
+  delay = 300
+  include_ext = ["go", "templ", "html"]
+  exclude_dir = [".git", ".vscode", "tmp", "static", "docs", "sql"]
+  exclude_regex = ["_test\\.go$", "_templ\\.go$"]
+  kill_delay = "0s"
+  send_interrupt = true
+
+[misc]
+  clean_on_exit = true

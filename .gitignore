@@ -1,0 +1,17 @@
+# .gitignore
+.env
+.env.*
+!.env.example
+tmp/
+bin/
+dist/
+*.exe
+*.out
+*.coverprofile
+*.log
+*.swp
+*.swo
+.DS_Store
+Thumbs.db
+*_templ.go
+static/css/app.css
