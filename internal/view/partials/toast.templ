@@ -1,0 +1,44 @@
+package partials
+
+import "fmt"
+
+templ InlineError(message string) {
+	if message != "" {
+		<div role="alert" class="rounded-md border border-rose-200 bg-rose-50 px-3.5 py-2.5 text-sm text-rose-800 flex items-start gap-2">
+			<svg class="w-4 h-4 text-rose-600 shrink-0 mt-0.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+				<circle cx="12" cy="12" r="10"></circle>
+				<line x1="12" x2="12" y1="8" y2="12"></line>
+				<line x1="12" x2="12.01" y1="16" y2="16"></line>
+			</svg>
+			<span>{ message }</span>
+		</div>
+	}
+}
+
+templ ToastOOB(kind string, message string) {
+	<div id="toast-container" hx-swap-oob="beforeend">
+		<div
+			x-data="{ show: true }"
+			x-init="setTimeout(() => show = false, 4500)"
+			x-show="show"
+			x-transition
+			role="status"
+			class={ toastClasses(kind) }
+		>
+			<div class="flex items-start justify-between gap-3">
+				<span class="text-sm font-medium">{ message }</span>
+				<button type="button" @click="show = false" class="text-xs opacity-70 hover:opacity-100 cursor-pointer" aria-label="Dismiss">
+					✕
+				</button>
+			</div>
+		</div>
+	</div>
+}
+
+func toastClasses(kind string) string {
+	base := "pointer-events-auto rounded-lg border px-4 py-3 shadow-md"
+	if kind == "error" {
+		return fmt.Sprintf("%s bg-rose-50 border-rose-200 text-rose-900", base)
+	}
+	return fmt.Sprintf("%s bg-emerald-50 border-emerald-200 text-emerald-900", base)
+}

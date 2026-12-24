@@ -1,0 +1,98 @@
+package pages
+
+import (
+	"encoding/json"
+
+	"github.com/nerdarceuid/smart-inventory-system/internal/view/partials"
+)
+
+func loginCSRFHeader(token string) string {
+	raw, err := json.Marshal(map[string]string{"X-CSRF-Token": token})
+	if err != nil {
+		return "{}"
+	}
+	return string(raw)
+}
+
+templ Login(csrfToken string, email string, errMsg string) {
+	<!DOCTYPE html>
+	<html lang="en" class="h-full bg-slate-950 text-slate-900 antialiased">
+		<head>
+			<meta charset="UTF-8"/>
+			<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+			<meta name="htmx-config" content='{"responseHandling":[{"code":"204","swap":false},{"code":"[23]..","swap":true},{"code":"401","swap":true},{"code":"403","swap":true},{"code":"422","swap":true},{"code":"429","swap":true},{"code":"[45]..","swap":false,"error":true}]}'/>
+			<title>Sign In — Smart Inventory</title>
+			<link rel="stylesheet" href="/static/css/app.css"/>
+			<script src="/static/vendor/htmx.min.js" defer></script>
+			<script src="/static/vendor/alpine.min.js" defer></script>
+		</head>
+		<body class="min-h-full flex items-center justify-center px-4 py-12 font-sans" hx-headers={ loginCSRFHeader(csrfToken) }>
+			<div class="w-full max-w-md bg-white rounded-xl shadow-xl border border-slate-200 p-7 space-y-6">
+				<div class="flex items-center gap-3">
+					<div class="w-10 h-10 rounded-lg bg-slate-900 flex items-center justify-center shrink-0">
+						<svg class="w-5 h-5 text-emerald-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+							<path d="M21 8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16Z"></path>
+							<path d="m3.3 7 8.7 5 8.7-5"></path>
+							<path d="M12 22V12"></path>
+						</svg>
+					</div>
+					<div>
+						<h1 class="text-lg font-bold tracking-tight text-slate-900">Smart Inventory</h1>
+						<p class="text-xs text-slate-500">Sign in to access warehouse operations</p>
+					</div>
+				</div>
+				<div id="login-error">
+					@partials.InlineError(errMsg)
+				</div>
+				<form
+					method="post"
+					action="/login"
+					hx-post="/login"
+					hx-target="#login-error"
+					hx-swap="innerHTML"
+					class="space-y-4"
+				>
+					<input type="hidden" name="_csrf" value={ csrfToken }/>
+					<div>
+						<label for="email" class="block text-xs font-semibold uppercase tracking-wider text-slate-600 mb-1.5">
+							Email Address
+						</label>
+						<input
+							id="email"
+							name="email"
+							type="email"
+							required
+							autocomplete="email"
+							autofocus
+							value={ email }
+							placeholder="operator@warehouse.local"
+							class="w-full rounded-md border border-slate-300 px-3 py-2 text-sm text-slate-900 focus:border-emerald-500 focus:outline-none focus:ring-2 focus:ring-emerald-500/20"
+						/>
+					</div>
+					<div>
+						<label for="password" class="block text-xs font-semibold uppercase tracking-wider text-slate-600 mb-1.5">
+							Password
+						</label>
+						<input
+							id="password"
+							name="password"
+							type="password"
+							required
+							autocomplete="current-password"
+							class="w-full rounded-md border border-slate-300 px-3 py-2 text-sm text-slate-900 focus:border-emerald-500 focus:outline-none focus:ring-2 focus:ring-emerald-500/20"
+						/>
+					</div>
+					<button
+						type="submit"
+						class="w-full rounded-md bg-slate-900 px-4 py-2.5 text-sm font-semibold text-white hover:bg-slate-800 focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:ring-offset-2 transition-colors cursor-pointer"
+					>
+						Sign In
+					</button>
+				</form>
+				<p class="text-[11px] text-center text-slate-400 font-mono">
+					Self-Hosted LAN Session • Argon2id + Valkey
+				</p>
+			</div>
+		</body>
+	</html>
+}
