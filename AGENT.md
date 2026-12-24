@@ -64,3 +64,26 @@ You are assisting in building a **Smart Inventory System** using **Go**, **HTMX*
 * No client-side SPA frameworks or Node.js tooling.
 * No PWA Service Workers or IndexedDB offline sync queues.
 * No mTLS client cert issuance, password re-entry modals on voids, or badge-barcode terminal switching in v1.
+
+---
+
+## 6. Implementation Phases & Current Status
+
+Build strictly phase-by-phase (do not skip ahead or merge phases). Update the status below and in `docs/LIBRARIES.md` as each phase completes.
+
+* **Phase 1 — Core Infrastructure, Config & Base UI Shell** (`Completed`)
+  * Typed env config (`caarlos0/env`), `log/slog`, MySQL & Valkey pools, Chi router, `/health`, `/static/`, base `.templ` layout, self-hosted HTMX/SSE/Alpine/Tailwind CLI, `air` hot-reload.
+* **Phase 2 — Database Schema, Goose Migrations & `sqlc` Layer** (`Completed`)
+  * Reversible Goose migrations (`users`, `suppliers`, `locations`, `products`, `stock_movements`, `alerts`), least-privilege MySQL scripts (`inv_migrator` vs. `inv_app`), parameterized `sql/queries/*.sql`, generated `internal/store/`.
+* **Phase 3 — Authentication, Valkey Sessions, CSRF & RBAC** (`Completed`)
+  * Argon2id hashing, 32-byte Valkey opaque sessions (idle/max TTL, rotation, revocation), HMAC-SHA256 CSRF, Valkey login rate limiting, dual-layer RBAC (`ADMIN`/`STAFF`/`VIEWER`), `--seed-admin`, login/logout, Admin `/users` CRUD UI.
+* **Phase 4 — Master Data CRUD & Live Inventory Workspace** (`Completed`)
+  * Suppliers, Locations, and Products services, `validator` rules, dual-render (`HX-Request`) handlers, debounced live search, category/location/low-stock filters, safe `switch` sort allowlist, Alpine.js add/edit modals.
+* **Phase 5 — Append-Only Stock Ledger & Atomic Mutations** (`Pending — Next`)
+  * Transactional `AdjustStock` (`IN`, `OUT`, `ADJUSTMENT`) with `SELECT ... FOR UPDATE`, `422` OOB error toast on negative stock, Admin-only `VoidMovement` (compensating `VOID` row, red UI highlight), Audit Ledger view, `-race` concurrency tests.
+* **Phase 6 — Real-Time Synchronization (Valkey Pub/Sub + HTMX SSE)** (`Pending`)
+  * Valkey Pub/Sub (`inventory:updates`, `inventory:alerts`), authenticated `/events` SSE broker pushing rendered `.templ` fragments, `htmx-ext-sse` live table & alert badge updates.
+* **Phase 7 — Smart Forecasting, Automated Alerts & Background Exports (Asynq)** (`Pending`)
+  * `cmd/worker/main.go`, nightly `forecast:calculate_burn_rates` cron, `OPEN` alert deduplication, decoupled `notify:send_alert` with task deadlines, background CSV/PDF audit ledger exports.
+* **Phase 8 — Dashboard KPIs, Barcode Scanner UX & Production Hardening** (`Pending`)
+  * Dashboard KPI cards & alert acknowledge/resolve, keyboard-first barcode/QR scanner UX, strict `Content-Security-Policy` (`default-src 'self'`), production `Caddyfile` (`tls internal`), `govulncheck ./...`, final verification.
