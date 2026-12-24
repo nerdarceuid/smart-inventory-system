@@ -14,9 +14,28 @@ func loginCSRFHeader(token string) string {
 	return string(raw)
 }
 
+templ box3DSVG(class string) {
+	<svg class={ class } viewBox="0 0 80 80" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+		<polygon points="40,10 68,25 40,40 12,25" fill="currentColor" fill-opacity="0.06"></polygon>
+		<polygon points="12,25 40,40 40,70 12,55" fill="currentColor" fill-opacity="0.12"></polygon>
+		<polygon points="68,25 40,40 40,70 68,55" fill="currentColor" fill-opacity="0.03"></polygon>
+		<path d="M40 10 L68 25 L68 55 L40 70 L12 55 L12 25 Z"></path>
+		<path d="M12 25 L40 40 L68 25"></path>
+		<path d="M40 40 L40 70"></path>
+	</svg>
+}
+
+templ box2DSVG(class string) {
+	<svg class={ class } viewBox="0 0 80 80" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+		<rect x="16" y="18" width="48" height="44" rx="4" fill="currentColor" fill-opacity="0.08"></rect>
+		<path d="M16 30 L64 30"></path>
+		<path d="M34 30 L34 42 L46 42 L46 30"></path>
+	</svg>
+}
+
 templ Login(csrfToken string, email string, errMsg string) {
 	<!DOCTYPE html>
-	<html lang="en" class="h-full bg-slate-950 text-slate-900 antialiased">
+	<html lang="en" class="h-full bg-white text-slate-900 antialiased">
 		<head>
 			<meta charset="UTF-8"/>
 			<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
@@ -26,20 +45,44 @@ templ Login(csrfToken string, email string, errMsg string) {
 			<script src="/static/vendor/htmx.min.js" defer></script>
 			<script src="/static/vendor/alpine.min.js" defer></script>
 		</head>
-		<body class="min-h-full flex items-center justify-center px-4 py-12 font-sans" hx-headers={ loginCSRFHeader(csrfToken) }>
-			<div class="w-full max-w-md bg-white rounded-xl shadow-xl border border-slate-200 p-7 space-y-6">
-				<div class="flex items-center gap-3">
-					<div class="w-10 h-10 rounded-lg bg-slate-900 flex items-center justify-center shrink-0">
-						<svg class="w-5 h-5 text-emerald-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-							<path d="M21 8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16Z"></path>
-							<path d="m3.3 7 8.7 5 8.7-5"></path>
-							<path d="M12 22V12"></path>
-						</svg>
-					</div>
-					<div>
-						<h1 class="text-lg font-bold tracking-tight text-slate-900">Smart Inventory</h1>
-						<p class="text-xs text-slate-500">Sign in to access warehouse operations</p>
-					</div>
+		<body class="relative min-h-full bg-white flex items-center justify-center px-4 py-12 font-sans overflow-hidden" hx-headers={ loginCSRFHeader(csrfToken) }>
+			<!-- Animated Orange 3D & 2D Boxes Background -->
+			<div class="fixed inset-0 pointer-events-none overflow-hidden z-0" aria-hidden="true">
+				<!-- Top-left 3D box -->
+				<div class="absolute top-[8%] left-[8%] sm:left-[12%] text-orange-500 animate-box-pop" style="animation-delay: 0s;">
+					@box3DSVG("w-20 h-20 sm:w-24 sm:h-24")
+				</div>
+				<!-- Top-center 2D box -->
+				<div class="absolute top-[7%] left-1/2 -translate-x-1/2 text-orange-400 animate-box-pop" style="animation-delay: 3.0s;">
+					@box2DSVG("w-16 h-16 sm:w-20 sm:h-20")
+				</div>
+				<!-- Top-right 3D box -->
+				<div class="absolute top-[10%] right-[8%] sm:right-[14%] text-orange-500 animate-box-pop" style="animation-delay: 1.5s;">
+					@box3DSVG("w-20 h-20 sm:w-28 sm:h-28")
+				</div>
+				<!-- Middle-left 3D box -->
+				<div class="hidden sm:block absolute top-[46%] left-[12%] text-orange-400 animate-box-pop" style="animation-delay: 6.0s;">
+					@box3DSVG("w-20 h-20")
+				</div>
+				<!-- Middle-right 3D box -->
+				<div class="hidden sm:block absolute top-[42%] right-[10%] text-orange-500 animate-box-pop" style="animation-delay: 4.5s;">
+					@box3DSVG("w-24 h-24")
+				</div>
+				<!-- Bottom-center 2D box -->
+				<div class="absolute bottom-[8%] left-1/2 -translate-x-1/2 text-orange-500 animate-box-pop" style="animation-delay: 7.5s;">
+					@box2DSVG("w-16 h-16 sm:w-20 sm:h-20")
+				</div>
+				<!-- Bottom-right 3D box -->
+				<div class="absolute bottom-[10%] right-[10%] sm:right-[16%] text-orange-400 animate-box-pop" style="animation-delay: 9.0s;">
+					@box3DSVG("w-20 h-20 sm:w-24 sm:h-24")
+				</div>
+			</div>
+
+			<!-- Centered Login Card (No Logo) -->
+			<div class="relative z-10 w-full max-w-md bg-white rounded-xl shadow-lg shadow-orange-500/10 border border-orange-200/80 p-7 space-y-6">
+				<div>
+					<h1 class="text-xl font-bold tracking-tight text-slate-900">Smart Inventory System</h1>
+					<p class="text-xs text-slate-500 mt-1">Sign in to access warehouse operations</p>
 				</div>
 				<div id="login-error">
 					@partials.InlineError(errMsg)
@@ -66,7 +109,7 @@ templ Login(csrfToken string, email string, errMsg string) {
 							autofocus
 							value={ email }
 							placeholder="operator@warehouse.local"
-							class="w-full rounded-md border border-slate-300 px-3 py-2 text-sm text-slate-900 focus:border-emerald-500 focus:outline-none focus:ring-2 focus:ring-emerald-500/20"
+							class="w-full rounded-md border border-slate-300 px-3 py-2 text-sm text-slate-900 focus:border-orange-500 focus:outline-none focus:ring-2 focus:ring-orange-500/20"
 						/>
 					</div>
 					<div>
@@ -79,19 +122,16 @@ templ Login(csrfToken string, email string, errMsg string) {
 							type="password"
 							required
 							autocomplete="current-password"
-							class="w-full rounded-md border border-slate-300 px-3 py-2 text-sm text-slate-900 focus:border-emerald-500 focus:outline-none focus:ring-2 focus:ring-emerald-500/20"
+							class="w-full rounded-md border border-slate-300 px-3 py-2 text-sm text-slate-900 focus:border-orange-500 focus:outline-none focus:ring-2 focus:ring-orange-500/20"
 						/>
 					</div>
 					<button
 						type="submit"
-						class="w-full rounded-md bg-slate-900 px-4 py-2.5 text-sm font-semibold text-white hover:bg-slate-800 focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:ring-offset-2 transition-colors cursor-pointer"
+						class="w-full rounded-md bg-orange-500 px-4 py-2.5 text-sm font-semibold text-white hover:bg-orange-600 focus:outline-none focus:ring-2 focus:ring-orange-500 focus:ring-offset-2 transition-colors cursor-pointer"
 					>
 						Sign In
 					</button>
 				</form>
-				<p class="text-[11px] text-center text-slate-400 font-mono">
-					Self-Hosted LAN Session • Argon2id + Valkey
-				</p>
 			</div>
 		</body>
 	</html>

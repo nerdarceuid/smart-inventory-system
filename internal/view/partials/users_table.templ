@@ -9,7 +9,7 @@ import (
 func userRoleBadge(role store.UsersRole) string {
 	switch role {
 	case store.UsersRoleADMIN:
-		return "bg-emerald-50 text-emerald-700 border-emerald-200"
+		return "bg-orange-50 text-orange-700 border-orange-200"
 	case store.UsersRoleSTAFF:
 		return "bg-sky-50 text-sky-700 border-sky-200"
 	default:
@@ -92,7 +92,7 @@ templ UsersTable(users []store.ListUsersRow, currentAdminID int64) {
 										</select>
 										<button
 											type="submit"
-											class="px-2.5 py-1 rounded text-xs font-medium bg-slate-900 text-white hover:bg-slate-800 transition-colors cursor-pointer"
+											class="px-2.5 py-1 rounded text-xs font-medium bg-orange-500 text-white hover:bg-orange-600 transition-colors cursor-pointer"
 										>
 											Save
 										</button>
