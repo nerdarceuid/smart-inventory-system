@@ -48,3 +48,12 @@ WHERE id = ?;
 -- name: CountLocations :one
 SELECT COUNT(*)
 FROM locations;
+
+-- name: ListAllLocations :many
+SELECT
+    id,
+    code,
+    name,
+    zone
+FROM locations
+ORDER BY code ASC, id ASC;

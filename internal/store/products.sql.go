@@ -280,6 +280,35 @@ func (q *Queries) GetProductForUpdate(ctx context.Context, id int64) (GetProduct
 	return i, err
 }
 
+const listProductCategories = `-- name: ListProductCategories :many
+SELECT DISTINCT category
+FROM products
+ORDER BY category ASC
+`
+
+func (q *Queries) ListProductCategories(ctx context.Context) ([]string, error) {
+	rows, err := q.db.QueryContext(ctx, listProductCategories)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []string{}
+	for rows.Next() {
+		var category string
+		if err := rows.Scan(&category); err != nil {
+			return nil, err
+		}
+		items = append(items, category)
+	}
+	if err := rows.Close(); err != nil {
+		return nil, err
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const listProducts = `-- name: ListProducts :many
 SELECT
     p.id,
