@@ -143,3 +143,8 @@ SELECT
     CAST(COALESCE(SUM(current_qty), 0) AS SIGNED) AS total_units,
     CAST(COALESCE(SUM(current_qty * unit_cost), 0.00) AS DECIMAL(18, 2)) AS total_cost_value
 FROM products;
+
+-- name: ListProductCategories :many
+SELECT DISTINCT category
+FROM products
+ORDER BY category ASC;

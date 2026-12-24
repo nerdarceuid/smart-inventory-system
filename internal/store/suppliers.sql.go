@@ -67,6 +67,46 @@ func (q *Queries) GetSupplierByID(ctx context.Context, id int64) (Supplier, erro
 	return i, err
 }
 
+const listAllSuppliers = `-- name: ListAllSuppliers :many
+SELECT
+    id,
+    name,
+    contact_email,
+    default_lead_time_days,
+    created_at
+FROM suppliers
+ORDER BY name ASC, id ASC
+`
+
+func (q *Queries) ListAllSuppliers(ctx context.Context) ([]Supplier, error) {
+	rows, err := q.db.QueryContext(ctx, listAllSuppliers)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []Supplier{}
+	for rows.Next() {
+		var i Supplier
+		if err := rows.Scan(
+			&i.ID,
+			&i.Name,
+			&i.ContactEmail,
+			&i.DefaultLeadTimeDays,
+			&i.CreatedAt,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Close(); err != nil {
+		return nil, err
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const listSuppliers = `-- name: ListSuppliers :many
 SELECT
     id,

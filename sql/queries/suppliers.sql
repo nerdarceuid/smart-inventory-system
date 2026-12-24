@@ -40,3 +40,13 @@ WHERE id = ?;
 -- name: CountSuppliers :one
 SELECT COUNT(*)
 FROM suppliers;
+
+-- name: ListAllSuppliers :many
+SELECT
+    id,
+    name,
+    contact_email,
+    default_lead_time_days,
+    created_at
+FROM suppliers
+ORDER BY name ASC, id ASC;

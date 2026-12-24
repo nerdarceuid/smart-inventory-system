@@ -1,2 +1,37 @@
 @import "tailwindcss";
 @source "../../internal/view";
+
+@keyframes boxPopCycle {
+	0% {
+		opacity: 0;
+		transform: scale(0.55) translateY(10px);
+	}
+	12% {
+		opacity: 0.88;
+		transform: scale(1.07) translateY(0);
+		animation-timing-function: ease-out;
+	}
+	18% {
+		opacity: 0.82;
+		transform: scale(1) translateY(0);
+	}
+	32% {
+		opacity: 0.82;
+		transform: scale(1) translateY(0);
+		animation-timing-function: ease-out;
+	}
+	42% {
+		opacity: 0;
+		transform: scale(1.2) translateY(-8px);
+	}
+	100% {
+		opacity: 0;
+		transform: scale(0.55) translateY(10px);
+	}
+}
+
+.animate-box-pop {
+	opacity: 0;
+	animation: boxPopCycle 10.5s ease-in-out infinite;
+	will-change: transform, opacity;
+}

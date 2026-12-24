@@ -25,6 +25,9 @@ type RouterConfig struct {
 	Home         *HomeHandler
 	Auth         *AuthHandler
 	Users        *UserHandler
+	Products     *ProductHandler
+	Suppliers    *SupplierHandler
+	Locations    *LocationHandler
 }
 
 // NewRouter wires middleware, static asset serving, health probes, auth, and protected routes.
@@ -52,6 +55,21 @@ func NewRouter(cfg RouterConfig) http.Handler {
 			authed.Get("/", cfg.Home.Index)
 			authed.Get("/status", cfg.Home.Status)
 			authed.Post("/logout", cfg.Auth.Logout)
+
+			authed.Get("/products", cfg.Products.Index)
+			authed.Get("/suppliers", cfg.Suppliers.Index)
+			authed.Get("/locations", cfg.Locations.Index)
+
+			authed.Group(func(staffOrAdmin chi.Router) {
+				staffOrAdmin.Use(middleware.RequireRole(store.UsersRoleADMIN, store.UsersRoleSTAFF))
+
+				staffOrAdmin.Post("/products", cfg.Products.Create)
+				staffOrAdmin.Post("/products/{id}", cfg.Products.Update)
+				staffOrAdmin.Post("/suppliers", cfg.Suppliers.Create)
+				staffOrAdmin.Post("/suppliers/{id}", cfg.Suppliers.Update)
+				staffOrAdmin.Post("/locations", cfg.Locations.Create)
+				staffOrAdmin.Post("/locations/{id}", cfg.Locations.Update)
+			})
 
 			authed.Group(func(admin chi.Router) {
 				admin.Use(middleware.RequireRole(store.UsersRoleADMIN))

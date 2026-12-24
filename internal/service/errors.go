@@ -1,6 +1,10 @@
 package service
 
-import "errors"
+import (
+	"errors"
+
+	"github.com/go-sql-driver/mysql"
+)
 
 var (
 	// ErrUnauthorized indicates missing, expired, or invalid authentication credentials.
@@ -18,3 +22,13 @@ var (
 	// ErrSelfDeactivate prevents an administrator from deactivating their own account.
 	ErrSelfDeactivate = errors.New("cannot deactivate your own account")
 )
+
+func isDuplicateKeyError(err error) bool {
+	var mysqlErr *mysql.MySQLError
+	return errors.As(err, &mysqlErr) && mysqlErr.Number == 1062
+}
+
+func isForeignKeyError(err error) bool {
+	var mysqlErr *mysql.MySQLError
+	return errors.As(err, &mysqlErr) && mysqlErr.Number == 1452
+}

@@ -1,0 +1,158 @@
+package pages
+
+import (
+	"fmt"
+
+	"github.com/nerdarceuid/smart-inventory-system/internal/service"
+	"github.com/nerdarceuid/smart-inventory-system/internal/view/partials"
+)
+
+templ Suppliers(result service.SupplierListResult, canEdit bool) {
+	<section
+		class="space-y-6"
+		x-data="{
+			createOpen: false,
+			editOpen: false,
+			editSupplier: {
+				id: 0,
+				name: '',
+				contact_email: '',
+				default_lead_time_days: 7
+			},
+			openEditFromDataset(ds) {
+				this.editSupplier = {
+					id: ds.id,
+					name: ds.name || '',
+					contact_email: ds.contactEmail || '',
+					default_lead_time_days: ds.leadTime || 0
+				};
+				this.editOpen = true;
+			}
+		}"
+	>
+		<div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+			<div>
+				<h1 class="text-2xl font-bold tracking-tight text-slate-900">Suppliers</h1>
+				<p class="text-sm text-slate-600 mt-1">
+					Manage vendor contacts and default lead times ({ fmt.Sprintf("%d", result.Total) } total).
+				</p>
+			</div>
+			<div class="flex items-center gap-2">
+				<a
+					href="/products"
+					hx-get="/products"
+					hx-target="#main-content"
+					hx-push-url="true"
+					class="px-3 py-2 rounded-md border border-slate-300 bg-white text-xs font-semibold text-slate-700 hover:bg-slate-50 transition-colors"
+				>
+					Back to Inventory
+				</a>
+				if canEdit {
+					<button
+						type="button"
+						@click="createOpen = true"
+						class="inline-flex items-center gap-2 rounded-md bg-orange-500 px-3.5 py-2 text-sm font-semibold text-white hover:bg-orange-600 transition-colors cursor-pointer"
+					>
+						<svg class="w-4 h-4 text-white" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+							<line x1="12" x2="12" y1="5" y2="19"></line>
+							<line x1="5" x2="19" y1="12" y2="12"></line>
+						</svg>
+						<span>Add Supplier</span>
+					</button>
+				}
+			</div>
+		</div>
+
+		@partials.SuppliersTable(result, canEdit)
+
+		if canEdit {
+			<!-- Create Supplier Modal -->
+			<div
+				x-show="createOpen"
+				x-cloak
+				class="fixed inset-0 z-40 flex items-center justify-center bg-slate-950/60 p-4"
+				@keydown.escape.window="createOpen = false"
+			>
+				<div class="w-full max-w-md rounded-xl bg-white shadow-xl border border-slate-200 p-6 space-y-4" @click.outside="createOpen = false">
+					<div class="flex items-center justify-between">
+						<h2 class="text-base font-bold text-slate-900">Add Supplier</h2>
+						<button type="button" @click="createOpen = false" class="text-slate-400 hover:text-slate-600 cursor-pointer" aria-label="Close">✕</button>
+					</div>
+					<form
+						method="post"
+						action="/suppliers"
+						hx-post="/suppliers"
+						hx-target="#suppliers-table-wrapper"
+						hx-swap="outerHTML"
+						@htmx:after-request="if ($event.detail.successful) { createOpen = false; $el.reset(); }"
+						class="space-y-4"
+					>
+						<div>
+							<label for="create-supplier-name" class="block text-xs font-semibold uppercase tracking-wider text-slate-600 mb-1">Supplier Name</label>
+							<input id="create-supplier-name" name="name" type="text" required maxlength="255" placeholder="Acme Fasteners Co." class="w-full rounded-md border border-slate-300 px-3 py-2 text-sm focus:border-orange-500 focus:outline-none focus:ring-2 focus:ring-orange-500/20"/>
+						</div>
+						<div>
+							<label for="create-supplier-email" class="block text-xs font-semibold uppercase tracking-wider text-slate-600 mb-1">Contact Email</label>
+							<input id="create-supplier-email" name="contact_email" type="email" required maxlength="255" placeholder="orders@acmefasteners.example" class="w-full rounded-md border border-slate-300 px-3 py-2 text-sm focus:border-orange-500 focus:outline-none focus:ring-2 focus:ring-orange-500/20"/>
+						</div>
+						<div>
+							<label for="create-supplier-lead" class="block text-xs font-semibold uppercase tracking-wider text-slate-600 mb-1">Default Lead Time (Days)</label>
+							<input id="create-supplier-lead" name="default_lead_time_days" type="number" min="0" max="3650" value="7" required class="w-full rounded-md border border-slate-300 px-3 py-2 text-sm font-mono"/>
+						</div>
+						<div class="flex justify-end gap-2 pt-2">
+							<button type="button" @click="createOpen = false" class="px-3.5 py-2 rounded-md border border-slate-300 text-sm font-medium text-slate-700 hover:bg-slate-50 cursor-pointer">
+								Cancel
+							</button>
+							<button type="submit" class="px-3.5 py-2 rounded-md bg-orange-500 text-sm font-semibold text-white hover:bg-orange-600 cursor-pointer">
+								Create Supplier
+							</button>
+						</div>
+					</form>
+				</div>
+			</div>
+
+			<!-- Edit Supplier Modal -->
+			<div
+				x-show="editOpen"
+				x-cloak
+				class="fixed inset-0 z-40 flex items-center justify-center bg-slate-950/60 p-4"
+				@keydown.escape.window="editOpen = false"
+			>
+				<div class="w-full max-w-md rounded-xl bg-white shadow-xl border border-slate-200 p-6 space-y-4" @click.outside="editOpen = false">
+					<div class="flex items-center justify-between">
+						<h2 class="text-base font-bold text-slate-900">Edit Supplier</h2>
+						<button type="button" @click="editOpen = false" class="text-slate-400 hover:text-slate-600 cursor-pointer" aria-label="Close">✕</button>
+					</div>
+					<form
+						method="post"
+						:action="'/suppliers/' + editSupplier.id"
+						@submit.prevent="htmx.ajax('POST', '/suppliers/' + editSupplier.id, { source: $el, target: '#suppliers-table-wrapper', swap: 'outerHTML' })"
+						@htmx:after-request="if ($event.detail.successful) { editOpen = false; }"
+						class="space-y-4"
+					>
+						<div>
+							<label for="edit-supplier-name" class="block text-xs font-semibold uppercase tracking-wider text-slate-600 mb-1">Supplier Name</label>
+							<input id="edit-supplier-name" name="name" type="text" required maxlength="255" x-model="editSupplier.name" class="w-full rounded-md border border-slate-300 px-3 py-2 text-sm focus:border-orange-500 focus:outline-none focus:ring-2 focus:ring-orange-500/20"/>
+						</div>
+						<div>
+							<label for="edit-supplier-email" class="block text-xs font-semibold uppercase tracking-wider text-slate-600 mb-1">Contact Email</label>
+							<input id="edit-supplier-email" name="contact_email" type="email" required maxlength="255" x-model="editSupplier.contact_email" class="w-full rounded-md border border-slate-300 px-3 py-2 text-sm focus:border-orange-500 focus:outline-none focus:ring-2 focus:ring-orange-500/20"/>
+						</div>
+						<div>
+							<label for="edit-supplier-lead" class="block text-xs font-semibold uppercase tracking-wider text-slate-600 mb-1">Default Lead Time (Days)</label>
+							<input id="edit-supplier-lead" name="default_lead_time_days" type="number" min="0" max="3650" required x-model="editSupplier.default_lead_time_days" class="w-full rounded-md border border-slate-300 px-3 py-2 text-sm font-mono"/>
+						</div>
+						<div class="flex justify-end gap-2 pt-2">
+							<button type="button" @click="editOpen = false" class="px-3.5 py-2 rounded-md border border-slate-300 text-sm font-medium text-slate-700 hover:bg-slate-50 cursor-pointer">
+								Cancel
+							</button>
+							<button type="submit" class="px-3.5 py-2 rounded-md bg-orange-500 text-sm font-semibold text-white hover:bg-orange-600 cursor-pointer">
+								Save Changes
+							</button>
+						</div>
+					</form>
+				</div>
+			</div>
+		}
+	</section>
+}

@@ -88,6 +88,44 @@ func (q *Queries) GetLocationByID(ctx context.Context, id int64) (Location, erro
 	return i, err
 }
 
+const listAllLocations = `-- name: ListAllLocations :many
+SELECT
+    id,
+    code,
+    name,
+    zone
+FROM locations
+ORDER BY code ASC, id ASC
+`
+
+func (q *Queries) ListAllLocations(ctx context.Context) ([]Location, error) {
+	rows, err := q.db.QueryContext(ctx, listAllLocations)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []Location{}
+	for rows.Next() {
+		var i Location
+		if err := rows.Scan(
+			&i.ID,
+			&i.Code,
+			&i.Name,
+			&i.Zone,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Close(); err != nil {
+		return nil, err
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const listLocations = `-- name: ListLocations :many
 SELECT
     id,

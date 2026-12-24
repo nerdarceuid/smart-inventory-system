@@ -1,0 +1,104 @@
+package partials
+
+import (
+	"fmt"
+
+	"github.com/nerdarceuid/smart-inventory-system/internal/service"
+)
+
+templ LocationsTable(result service.LocationListResult, canEdit bool) {
+	<div id="locations-table-wrapper" class="bg-white border border-slate-200 rounded-lg shadow-xs overflow-hidden">
+		<div class="overflow-x-auto">
+			<table class="min-w-full divide-y divide-slate-200 text-sm">
+				<thead class="bg-slate-50 text-xs font-semibold uppercase tracking-wider text-slate-500">
+					<tr>
+						<th scope="col" class="px-4 py-3 text-left">Code</th>
+						<th scope="col" class="px-4 py-3 text-left">Location Name</th>
+						<th scope="col" class="px-4 py-3 text-left">Zone</th>
+						if canEdit {
+							<th scope="col" class="px-4 py-3 text-right">Actions</th>
+						}
+					</tr>
+				</thead>
+				<tbody class="divide-y divide-slate-200 bg-white">
+					if len(result.Items) == 0 {
+						<tr>
+							<td colspan="4" class="px-4 py-10 text-center text-sm text-slate-500">
+								No warehouse locations configured yet.
+							</td>
+						</tr>
+					}
+					for _, loc := range result.Items {
+						<tr class="hover:bg-slate-50/70">
+							<td class="px-4 py-3">
+								<span class="px-2 py-0.5 rounded bg-orange-50 text-orange-700 border border-orange-200 font-mono text-xs font-semibold">
+									{ loc.Code }
+								</span>
+							</td>
+							<td class="px-4 py-3 font-medium text-slate-900">
+								{ loc.Name }
+							</td>
+							<td class="px-4 py-3">
+								<span class="inline-flex items-center px-2 py-0.5 rounded bg-slate-100 text-slate-700 border border-slate-200 text-xs font-medium">
+									{ loc.Zone }
+								</span>
+							</td>
+							if canEdit {
+								<td class="px-4 py-3 text-right">
+									<button
+										type="button"
+										data-id={ fmt.Sprintf("%d", loc.ID) }
+										data-code={ loc.Code }
+										data-name={ loc.Name }
+										data-zone={ loc.Zone }
+										@click="openEditFromDataset($el.dataset)"
+										class="px-2.5 py-1 rounded text-xs font-medium border border-slate-300 bg-white text-slate-700 hover:bg-slate-50 transition-colors cursor-pointer"
+									>
+										Edit
+									</button>
+								</td>
+							}
+						</tr>
+					}
+				</tbody>
+			</table>
+		</div>
+		<div class="px-4 py-3 border-t border-slate-200 bg-slate-50 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 text-xs text-slate-600">
+			<span>
+				{ fmt.Sprintf("%d", result.Total) } total location(s) — Page { fmt.Sprintf("%d", result.Page) } of { fmt.Sprintf("%d", result.TotalPages) }
+			</span>
+			<div class="flex items-center gap-2">
+				if result.Page > 1 {
+					<button
+						type="button"
+						hx-get={ fmt.Sprintf("/locations?page=%d", result.Page-1) }
+						hx-target="#locations-table-wrapper"
+						hx-swap="outerHTML"
+						class="px-2.5 py-1 rounded border border-slate-300 bg-white text-slate-700 hover:bg-slate-100 font-medium cursor-pointer"
+					>
+						Previous
+					</button>
+				} else {
+					<span class="px-2.5 py-1 rounded border border-slate-200 bg-slate-100 text-slate-400 font-medium">
+						Previous
+					</span>
+				}
+				if result.Page < result.TotalPages {
+					<button
+						type="button"
+						hx-get={ fmt.Sprintf("/locations?page=%d", result.Page+1) }
+						hx-target="#locations-table-wrapper"
+						hx-swap="outerHTML"
+						class="px-2.5 py-1 rounded border border-slate-300 bg-white text-slate-700 hover:bg-slate-100 font-medium cursor-pointer"
+					>
+						Next
+					</button>
+				} else {
+					<span class="px-2.5 py-1 rounded border border-slate-200 bg-slate-100 text-slate-400 font-medium">
+						Next
+					</span>
+				}
+			</div>
+		</div>
+	</div>
+}

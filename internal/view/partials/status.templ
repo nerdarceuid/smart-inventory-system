@@ -34,7 +34,7 @@ templ StatusCard(status SystemStatus) {
 				<div class="mt-1 text-sm font-mono font-semibold text-slate-900">{ status.AppEnv }</div>
 			</div>
 			<div class="rounded-md border border-slate-200 bg-slate-50 p-3.5">
-				<div class="text-xs font-medium text-slate-500">MySQL 8 (InnoDB)</div>
+				<div class="text-xs font-medium text-slate-500">Database</div>
 				<div class="mt-1 flex items-center gap-2 text-sm font-mono font-semibold">
 					if status.MySQLUp {
 						<span class="w-2.5 h-2.5 rounded-full bg-emerald-500"></span>
@@ -46,7 +46,7 @@ templ StatusCard(status SystemStatus) {
 				</div>
 			</div>
 			<div class="rounded-md border border-slate-200 bg-slate-50 p-3.5">
-				<div class="text-xs font-medium text-slate-500">Valkey (Sessions &amp; Pub/Sub)</div>
+				<div class="text-xs font-medium text-slate-500">Session Store</div>
 				<div class="mt-1 flex items-center gap-2 text-sm font-mono font-semibold">
 					if status.ValkeyUp {
 						<span class="w-2.5 h-2.5 rounded-full bg-emerald-500"></span>

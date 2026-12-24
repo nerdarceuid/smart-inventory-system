@@ -9,7 +9,6 @@ import (
 	"strings"
 
 	"github.com/go-playground/validator/v10"
-	"github.com/go-sql-driver/mysql"
 
 	"github.com/nerdarceuid/smart-inventory-system/internal/store"
 )
@@ -248,9 +247,4 @@ func toUserSummary(u store.User) store.ListUsersRow {
 		IsActive:  u.IsActive,
 		CreatedAt: u.CreatedAt,
 	}
-}
-
-func isDuplicateKeyError(err error) bool {
-	var mysqlErr *mysql.MySQLError
-	return errors.As(err, &mysqlErr) && mysqlErr.Number == 1062
 }
