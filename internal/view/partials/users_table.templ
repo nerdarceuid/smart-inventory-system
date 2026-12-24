@@ -1,0 +1,115 @@
+package partials
+
+import (
+	"fmt"
+
+	"github.com/nerdarceuid/smart-inventory-system/internal/store"
+)
+
+func userRoleBadge(role store.UsersRole) string {
+	switch role {
+	case store.UsersRoleADMIN:
+		return "bg-emerald-50 text-emerald-700 border-emerald-200"
+	case store.UsersRoleSTAFF:
+		return "bg-sky-50 text-sky-700 border-sky-200"
+	default:
+		return "bg-slate-100 text-slate-700 border-slate-200"
+	}
+}
+
+templ UsersTable(users []store.ListUsersRow, currentAdminID int64) {
+	<div id="users-table-wrapper" class="bg-white border border-slate-200 rounded-lg shadow-xs overflow-hidden">
+		<div class="overflow-x-auto">
+			<table class="min-w-full divide-y divide-slate-200 text-sm">
+				<thead class="bg-slate-50 text-xs font-semibold uppercase tracking-wider text-slate-500">
+					<tr>
+						<th scope="col" class="px-4 py-3 text-left">User</th>
+						<th scope="col" class="px-4 py-3 text-left">Role</th>
+						<th scope="col" class="px-4 py-3 text-left">Status</th>
+						<th scope="col" class="px-4 py-3 text-left">Created (UTC)</th>
+						<th scope="col" class="px-4 py-3 text-right">Actions</th>
+					</tr>
+				</thead>
+				<tbody class="divide-y divide-slate-200 bg-white">
+					if len(users) == 0 {
+						<tr>
+							<td colspan="5" class="px-4 py-8 text-center text-sm text-slate-500">
+								No users found.
+							</td>
+						</tr>
+					}
+					for _, u := range users {
+						<tr class="hover:bg-slate-50/70">
+							<td class="px-4 py-3 font-mono text-xs text-slate-900">
+								<div class="flex items-center gap-2">
+									<span>{ u.Email }</span>
+									if u.ID == currentAdminID {
+										<span class="px-1.5 py-0.5 rounded bg-slate-100 text-slate-600 border border-slate-200 text-[10px]">
+											you
+										</span>
+									}
+								</div>
+							</td>
+							<td class="px-4 py-3">
+								<span class={ "inline-flex items-center px-2 py-0.5 rounded border text-xs font-mono", userRoleBadge(u.Role) }>
+									{ string(u.Role) }
+								</span>
+							</td>
+							<td class="px-4 py-3">
+								if u.IsActive {
+									<span class="inline-flex items-center gap-1.5 text-xs font-medium text-emerald-700">
+										<span class="w-2 h-2 rounded-full bg-emerald-500"></span>
+										Active
+									</span>
+								} else {
+									<span class="inline-flex items-center gap-1.5 text-xs font-medium text-rose-700">
+										<span class="w-2 h-2 rounded-full bg-rose-500"></span>
+										Disabled
+									</span>
+								}
+							</td>
+							<td class="px-4 py-3 font-mono text-xs text-slate-500">
+								{ u.CreatedAt.UTC().Format("2006-01-02 15:04") }
+							</td>
+							<td class="px-4 py-3 text-right">
+								<div class="inline-flex items-center justify-end gap-2">
+									<form
+										method="post"
+										action={ templ.URL(fmt.Sprintf("/users/%d/role", u.ID)) }
+										hx-post={ fmt.Sprintf("/users/%d/role", u.ID) }
+										hx-target="#users-table-wrapper"
+										hx-swap="outerHTML"
+										class="inline-flex items-center gap-1.5"
+									>
+										<select name="role" class="rounded border border-slate-300 bg-white px-2 py-1 text-xs font-mono text-slate-800">
+											<option value="ADMIN" selected?={ u.Role == store.UsersRoleADMIN }>ADMIN</option>
+											<option value="STAFF" selected?={ u.Role == store.UsersRoleSTAFF }>STAFF</option>
+											<option value="VIEWER" selected?={ u.Role == store.UsersRoleVIEWER }>VIEWER</option>
+										</select>
+										<select name="is_active" class="rounded border border-slate-300 bg-white px-2 py-1 text-xs text-slate-800">
+											<option value="true" selected?={ u.IsActive }>Active</option>
+											<option value="false" selected?={ !u.IsActive }>Disabled</option>
+										</select>
+										<button
+											type="submit"
+											class="px-2.5 py-1 rounded text-xs font-medium bg-slate-900 text-white hover:bg-slate-800 transition-colors cursor-pointer"
+										>
+											Save
+										</button>
+									</form>
+									<button
+										type="button"
+										@click={ fmt.Sprintf("openResetModal(%d, %q)", u.ID, u.Email) }
+										class="px-2.5 py-1 rounded text-xs font-medium border border-slate-300 bg-white text-slate-700 hover:bg-slate-50 transition-colors cursor-pointer"
+									>
+										Reset Password
+									</button>
+								</div>
+							</td>
+						</tr>
+					}
+				</tbody>
+			</table>
+		</div>
+	</div>
+}

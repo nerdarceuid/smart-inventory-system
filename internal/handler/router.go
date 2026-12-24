@@ -11,22 +11,58 @@ import (
 	"github.com/go-chi/chi/v5"
 
 	"github.com/nerdarceuid/smart-inventory-system/internal/middleware"
+	"github.com/nerdarceuid/smart-inventory-system/internal/store"
 )
 
-// NewRouter wires middleware, static asset serving, health probes, and page routes.
-func NewRouter(logger *slog.Logger, staticDir string, health *HealthHandler, home *HomeHandler) http.Handler {
+// RouterConfig groups dependencies required to mount HTTP routes.
+type RouterConfig struct {
+	Logger       *slog.Logger
+	StaticDir    string
+	CSRFAuthKey  []byte
+	CookieSecure bool
+	AuthVerifier middleware.AuthVerifier
+	Health       *HealthHandler
+	Home         *HomeHandler
+	Auth         *AuthHandler
+	Users        *UserHandler
+}
+
+// NewRouter wires middleware, static asset serving, health probes, auth, and protected routes.
+func NewRouter(cfg RouterConfig) http.Handler {
 	r := chi.NewRouter()
 
 	r.Use(middleware.RequestID)
-	r.Use(middleware.Recoverer(logger))
-	r.Use(middleware.RequestLogger(logger))
+	r.Use(middleware.Recoverer(cfg.Logger))
+	r.Use(middleware.RequestLogger(cfg.Logger))
 
-	r.Get("/health", health.Check)
-	r.Get("/", home.Index)
-	r.Get("/status", home.Status)
+	r.Get("/health", cfg.Health.Check)
 
-	fileServer := http.StripPrefix("/static/", http.FileServer(noDirFS{fs: os.DirFS(staticDir)}))
+	fileServer := http.StripPrefix("/static/", http.FileServer(noDirFS{fs: os.DirFS(cfg.StaticDir)}))
 	r.Handle("/static/*", fileServer)
+
+	r.Group(func(web chi.Router) {
+		web.Use(middleware.CSRF(cfg.CSRFAuthKey, cfg.CookieSecure))
+
+		web.Get("/login", cfg.Auth.LoginPage)
+		web.Post("/login", cfg.Auth.Login)
+
+		web.Group(func(authed chi.Router) {
+			authed.Use(middleware.RequireAuth(cfg.AuthVerifier, cfg.CookieSecure))
+
+			authed.Get("/", cfg.Home.Index)
+			authed.Get("/status", cfg.Home.Status)
+			authed.Post("/logout", cfg.Auth.Logout)
+
+			authed.Group(func(admin chi.Router) {
+				admin.Use(middleware.RequireRole(store.UsersRoleADMIN))
+
+				admin.Get("/users", cfg.Users.Index)
+				admin.Post("/users", cfg.Users.Create)
+				admin.Post("/users/{id}/role", cfg.Users.UpdateRoleStatus)
+				admin.Post("/users/{id}/password", cfg.Users.ResetPassword)
+			})
+		})
+	})
 
 	return r
 }
