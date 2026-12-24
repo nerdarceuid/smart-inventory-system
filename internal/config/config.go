@@ -11,10 +11,11 @@ import (
 
 // Config holds typed application settings loaded from environment variables.
 type Config struct {
-	AppEnv       string `env:"APP_ENV" envDefault:"development"`
-	HTTPAddr     string `env:"HTTP_ADDR" envDefault:"127.0.0.1:8080"`
-	LogLevel     string `env:"LOG_LEVEL" envDefault:"info"`
-	CookieSecure bool   `env:"COOKIE_SECURE" envDefault:"false"`
+	AppEnv            string `env:"APP_ENV" envDefault:"development"`
+	HTTPAddr          string `env:"HTTP_ADDR" envDefault:"127.0.0.1:8080"`
+	LogLevel          string `env:"LOG_LEVEL" envDefault:"info"`
+	CookieSecure      bool   `env:"COOKIE_SECURE" envDefault:"false"`
+	TrustProxyHeaders bool   `env:"TRUST_PROXY_HEADERS" envDefault:"false"`
 
 	MySQLHost     string `env:"MYSQL_HOST" envDefault:"127.0.0.1"`
 	MySQLPort     int    `env:"MYSQL_PORT" envDefault:"3306"`

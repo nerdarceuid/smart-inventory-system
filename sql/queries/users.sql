@@ -63,3 +63,21 @@ FROM users;
 SELECT COUNT(*)
 FROM users
 WHERE role = 'ADMIN' AND is_active = TRUE;
+
+-- name: LockActiveAdminIDs :many
+SELECT id
+FROM users
+WHERE role = 'ADMIN' AND is_active = TRUE
+FOR UPDATE;
+
+-- name: GetUserByIDForUpdate :one
+SELECT
+    id,
+    email,
+    password_hash,
+    role,
+    is_active,
+    created_at
+FROM users
+WHERE id = ?
+FOR UPDATE;
