@@ -3,6 +3,8 @@ package main
 import (
 	"context"
 	"errors"
+	"flag"
+	"fmt"
 	"log/slog"
 	"net/http"
 	"os"
@@ -10,11 +12,15 @@ import (
 	"syscall"
 	"time"
 
+	"github.com/go-playground/validator/v10"
 	"github.com/redis/go-redis/v9"
 
 	"github.com/nerdarceuid/smart-inventory-system/internal/config"
 	"github.com/nerdarceuid/smart-inventory-system/internal/handler"
+	"github.com/nerdarceuid/smart-inventory-system/internal/middleware"
 	"github.com/nerdarceuid/smart-inventory-system/internal/platform"
+	"github.com/nerdarceuid/smart-inventory-system/internal/service"
+	"github.com/nerdarceuid/smart-inventory-system/internal/store"
 )
 
 type redisPinger struct {
@@ -33,6 +39,11 @@ func main() {
 }
 
 func run() error {
+	seedAdmin := flag.Bool("seed-admin", false, "Create an initial ADMIN account using SEED_ADMIN_EMAIL/SEED_ADMIN_PASSWORD (or --seed-email/--seed-password) and exit")
+	seedEmail := flag.String("seed-email", "", "Email for --seed-admin (overrides SEED_ADMIN_EMAIL)")
+	seedPassword := flag.String("seed-password", "", "Password for --seed-admin (overrides SEED_ADMIN_PASSWORD)")
+	flag.Parse()
+
 	cfg, err := config.Load()
 	if err != nil {
 		return err
@@ -54,6 +65,35 @@ func run() error {
 		}
 	}()
 
+	queries := store.New(db)
+	validate := validator.New()
+
+	if *seedAdmin {
+		email := *seedEmail
+		if email == "" {
+			email = os.Getenv("SEED_ADMIN_EMAIL")
+		}
+		password := *seedPassword
+		if password == "" {
+			password = os.Getenv("SEED_ADMIN_PASSWORD")
+		}
+		if email == "" || password == "" {
+			return fmt.Errorf("--seed-admin requires email and password via flags or SEED_ADMIN_EMAIL / SEED_ADMIN_PASSWORD")
+		}
+
+		authSvc := service.NewAuthService(queries, nil, validate, logger)
+		created, seedErr := authSvc.SeedAdmin(rootCtx, email, password)
+		if seedErr != nil {
+			return seedErr
+		}
+		if created {
+			logger.Info("seeded initial admin user", slog.String("email", email))
+		} else {
+			logger.Info("admin user already exists; skipping seed", slog.String("email", email))
+		}
+		return nil
+	}
+
 	rdb, err := platform.OpenValkey(rootCtx, cfg.ValkeyAddr, cfg.ValkeyPassword, cfg.ValkeyDB)
 	if err != nil {
 		return err
@@ -64,9 +104,28 @@ func run() error {
 		}
 	}()
 
+	sessions := service.NewValkeySessionStore(rdb, cfg.SessionIdleTTL, cfg.SessionMaxTTL)
+	txRunner := service.NewSQLTxRunner(db)
+	authSvc := service.NewAuthService(queries, sessions, validate, logger)
+	userSvc := service.NewUserService(queries, txRunner, sessions, validate, logger)
+	limiter := middleware.NewLoginRateLimiter(rdb)
+
 	healthHandler := handler.NewHealthHandler(db, redisPinger{client: rdb}, logger)
 	homeHandler := handler.NewHomeHandler(cfg.AppEnv, healthHandler, logger)
-	router := handler.NewRouter(logger, "static", healthHandler, homeHandler)
+	authHandler := handler.NewAuthHandler(authSvc, limiter, cfg.SessionIdleTTL, cfg.CookieSecure, cfg.TrustProxyHeaders, logger)
+	userHandler := handler.NewUserHandler(userSvc, logger)
+
+	router := handler.NewRouter(handler.RouterConfig{
+		Logger:       logger,
+		StaticDir:    "static",
+		CSRFAuthKey:  []byte(cfg.CSRFAuthKey),
+		CookieSecure: cfg.CookieSecure,
+		AuthVerifier: authSvc,
+		Health:       healthHandler,
+		Home:         homeHandler,
+		Auth:         authHandler,
+		Users:        userHandler,
+	})
 
 	srv := &http.Server{
 		Addr:              cfg.HTTPAddr,
