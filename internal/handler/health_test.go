@@ -152,7 +152,7 @@ func TestDualRenderHomeAndStatic(t *testing.T) {
 		if strings.Contains(body, "<html") {
 			t.Fatalf("expected partial HTML without outer layout")
 		}
-		if !strings.Contains(body, "Warehouse Operations Shell") {
+		if !strings.Contains(body, "Warehouse Overview") {
 			t.Fatalf("expected home content in partial")
 		}
 	})
