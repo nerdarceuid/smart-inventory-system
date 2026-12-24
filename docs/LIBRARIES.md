@@ -40,8 +40,8 @@ All frontend assets are vendored locally for **Level 1 (LAN-Offline)** reliabili
 
 | Tool | Status | Purpose |
 |---|---|---|
-| **sqlc** | In Progress | Generates type-safe Go data access code from `.sql` files |
-| **Goose** | Not Implemented | Versioned MySQL schema migrations |
+| **sqlc** | Implemented | Generates type-safe Go data access code from `.sql` files |
+| **Goose** | Implemented | Versioned MySQL schema migrations |
 | **Air** | Implemented | Hot-reloads Go and `templ` builds during local development |
 | **golangci-lint** | Implemented | Static analysis and Go style enforcement |
 | **Docker Compose** | Implemented | Local and LAN orchestration for MySQL 8 and Valkey |
