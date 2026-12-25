@@ -34,7 +34,11 @@ func NewAuthService(queries store.Querier, sessions SessionManager, validate *va
 // Login authenticates credentials, rotates any existing session, and returns a new opaque token.
 func (s *AuthService) Login(ctx context.Context, email, password, previousToken string) (Actor, string, error) {
 	normEmail := strings.ToLower(strings.TrimSpace(email))
-	if normEmail == "" || password == "" {
+	if normEmail == "" || len(normEmail) > 255 || password == "" {
+		return Actor{}, "", ErrUnauthorized
+	}
+	if len(password) > maxPasswordBytes {
+		DummyVerify("oversized-password-guard")
 		return Actor{}, "", ErrUnauthorized
 	}
 

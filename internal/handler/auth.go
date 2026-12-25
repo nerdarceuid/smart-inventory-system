@@ -46,6 +46,7 @@ func NewAuthHandler(
 
 // LoginPage renders the sign-in screen (or redirects to / if already authenticated).
 func (h *AuthHandler) LoginPage(w http.ResponseWriter, r *http.Request) {
+	w.Header().Set("Cache-Control", "no-store")
 	if c, err := r.Cookie(middleware.SessionCookieName); err == nil && c.Value != "" {
 		if _, authErr := h.authSvc.AuthenticateSession(r.Context(), c.Value); authErr == nil {
 			http.Redirect(w, r, "/", http.StatusSeeOther)
@@ -59,6 +60,7 @@ func (h *AuthHandler) LoginPage(w http.ResponseWriter, r *http.Request) {
 
 // Login verifies credentials, enforces Valkey sliding-window rate limits, and rotates the session cookie.
 func (h *AuthHandler) Login(w http.ResponseWriter, r *http.Request) {
+	w.Header().Set("Cache-Control", "no-store")
 	if err := r.ParseForm(); err != nil {
 		h.renderLoginError(w, r, http.StatusBadRequest, "", "Malformed login form submission.")
 		return

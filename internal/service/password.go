@@ -12,19 +12,22 @@ import (
 )
 
 const (
-	argonMemory  uint32 = 64 * 1024 // 64 MiB
-	argonTime    uint32 = 3
-	argonThreads uint8  = 4
-	argonKeyLen  uint32 = 32
-	argonSaltLen        = 16
+	argonMemory       uint32 = 64 * 1024 // 64 MiB
+	argonTime         uint32 = 3
+	argonThreads      uint8  = 4
+	argonKeyLen       uint32 = 32
+	argonSaltLen             = 16
+	maxPasswordBytes         = 1024
+	maxArgonMemoryKiB        = 256 * 1024 // 256 MiB upper bound against malformed PHC DoS
+	maxArgonTimeCost         = 16
 )
 
 var dummySalt = []byte("smart-inv-dummy!")
 
 // HashPassword hashes plaintext using Argon2id with a unique 16-byte random salt in PHC format.
 func HashPassword(plain string) (string, error) {
-	if len(plain) == 0 {
-		return "", fmt.Errorf("password must not be empty: %w", ErrValidation)
+	if len(plain) == 0 || len(plain) > maxPasswordBytes {
+		return "", fmt.Errorf("password length must be between 1 and %d bytes: %w", maxPasswordBytes, ErrValidation)
 	}
 
 	salt := make([]byte, argonSaltLen)
@@ -42,6 +45,10 @@ func HashPassword(plain string) (string, error) {
 
 // VerifyPassword compares a plaintext password against a PHC-formatted Argon2id hash in constant time.
 func VerifyPassword(plain, encodedHash string) (bool, error) {
+	if len(plain) > maxPasswordBytes {
+		DummyVerify("oversized-password-guard")
+		return false, nil
+	}
 	parts := strings.Split(encodedHash, "$")
 	if len(parts) != 6 || parts[1] != "argon2id" {
 		return false, fmt.Errorf("invalid argon2id hash format")
@@ -76,6 +83,9 @@ func VerifyPassword(plain, encodedHash string) (bool, error) {
 
 // DummyVerify performs an Argon2id computation to equalize timing when a login email does not exist.
 func DummyVerify(plain string) {
+	if len(plain) > maxPasswordBytes {
+		plain = plain[:maxPasswordBytes]
+	}
 	_ = argon2.IDKey([]byte(plain), dummySalt, argonTime, argonMemory, argonThreads, argonKeyLen)
 }
 
@@ -91,8 +101,14 @@ func parseArgonParams(raw string, memory, timeCost *uint32, threads *uint8) erro
 		}
 		switch pair[0] {
 		case "m":
+			if val > maxArgonMemoryKiB {
+				return fmt.Errorf("argon2id memory cost out of safe bounds")
+			}
 			*memory = uint32(val)
 		case "t":
+			if val > maxArgonTimeCost {
+				return fmt.Errorf("argon2id time cost out of safe bounds")
+			}
 			*timeCost = uint32(val)
 		case "p":
 			if val > 255 {

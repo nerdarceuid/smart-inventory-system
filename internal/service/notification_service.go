@@ -73,6 +73,9 @@ func NewNotificationService(queries store.Querier, cfg NotificationConfig, logge
 		cfg:     cfg,
 		httpClient: &http.Client{
 			Timeout: defaultNotificationHTTPTimeout,
+			CheckRedirect: func(*http.Request, []*http.Request) error {
+				return http.ErrUseLastResponse
+			},
 		},
 		logger: logger,
 	}
