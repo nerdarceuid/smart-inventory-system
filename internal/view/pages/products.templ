@@ -227,6 +227,10 @@ templ Products(result service.ProductListResult, filter service.ProductFilter, s
 						action="/products"
 						hx-post="/products"
 						hx-swap="none"
+						hx-confirm="Create this new product SKU in the inventory catalog?"
+						data-confirm-title="Confirm New Product"
+						data-confirm-label="Create Product"
+						data-confirm-tone="primary"
 						@htmx:after-request="if ($event.detail.successful) { createOpen = false; $el.reset(); }"
 						class="space-y-3"
 					>
@@ -312,7 +316,7 @@ templ Products(result service.ProductListResult, filter service.ProductFilter, s
 					<form
 						method="post"
 						:action="'/products/' + editProduct.id"
-						@submit.prevent="htmx.ajax('POST', '/products/' + editProduct.id, { source: $el, swap: 'none' })"
+						@submit.prevent="window.smartConfirm({ title: 'Confirm Product Update', message: 'Save metadata changes for ' + editProduct.sku + ' (' + editProduct.name + ')?', confirmLabel: 'Save Changes', tone: 'primary', onConfirm: () => htmx.ajax('POST', '/products/' + editProduct.id, { source: $el, swap: 'none' }) })"
 						@htmx:after-request="if ($event.detail.successful) { editOpen = false; }"
 						class="space-y-3"
 					>
@@ -403,7 +407,7 @@ templ Products(result service.ProductListResult, filter service.ProductFilter, s
 					<form
 						method="post"
 						:action="'/products/' + stockTarget.id + '/stock'"
-						@submit.prevent="htmx.ajax('POST', '/products/' + stockTarget.id + '/stock', { source: $el, swap: 'none' })"
+						@submit.prevent="window.smartConfirm({ title: 'Confirm Stock Movement', message: 'Record ' + stockTarget.movement_type + ' of ' + $el.quantity.value + ' unit(s) for ' + stockTarget.sku + '? This entry will be appended to the permanent stock ledger.', confirmLabel: 'Record Movement', tone: 'warning', onConfirm: () => htmx.ajax('POST', '/products/' + stockTarget.id + '/stock', { source: $el, swap: 'none' }) })"
 						@htmx:after-request="if ($event.detail.successful) { stockOpen = false; $el.reset(); stockTarget.movement_type = 'IN'; }"
 						class="space-y-4"
 					>

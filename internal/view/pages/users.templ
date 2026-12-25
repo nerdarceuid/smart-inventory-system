@@ -64,6 +64,10 @@ templ Users(users []store.ListUsersRow, total int64, currentAdminID int64) {
 					hx-post="/users"
 					hx-target="#users-table-wrapper"
 					hx-swap="outerHTML"
+					hx-confirm="Create this new user account with the selected role?"
+					data-confirm-title="Confirm New User Account"
+					data-confirm-label="Create Account"
+					data-confirm-tone="primary"
 					@htmx:after-request="if ($event.detail.successful) { createOpen = false; $el.reset(); }"
 					class="space-y-4"
 				>
@@ -113,7 +117,7 @@ templ Users(users []store.ListUsersRow, total int64, currentAdminID int64) {
 				<form
 					method="post"
 					:action="'/users/' + resetUserId + '/password'"
-					@submit.prevent="htmx.ajax('POST', '/users/' + resetUserId + '/password', { source: $el, values: { new_password: $el.new_password.value }, swap: 'none' })"
+					@submit.prevent="window.smartConfirm({ title: 'Confirm Password Reset', message: 'Reset password for ' + resetEmail + '? All active sessions for this user will be signed out immediately.', confirmLabel: 'Reset Password', tone: 'danger', onConfirm: () => htmx.ajax('POST', '/users/' + resetUserId + '/password', { source: $el, values: { new_password: $el.new_password.value }, swap: 'none' }) })"
 					@htmx:after-request="if ($event.detail.successful) { resetOpen = false; $el.reset(); }"
 					class="space-y-4"
 				>

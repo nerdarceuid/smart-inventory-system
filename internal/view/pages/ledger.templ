@@ -39,7 +39,37 @@ templ Ledger(result service.StockMovementListResult, filter service.StockMovemen
 					Append-only audit trail of every stock receipt, deduction, adjustment, and reversal.
 				</p>
 			</div>
-			<div class="flex items-center gap-2">
+			<div class="flex flex-wrap items-center gap-2">
+				<button
+					type="button"
+					hx-post="/ledger/export"
+					hx-include="#ledger-filter-form"
+					hx-vals='{"format":"csv"}'
+					hx-target="#export-status-slot"
+					hx-swap="innerHTML"
+					hx-confirm="Queue a background CSV export of the currently filtered stock movement ledger?"
+					data-confirm-title="Confirm CSV Export"
+					data-confirm-label="Start CSV Export"
+					data-confirm-tone="primary"
+					class="px-3.5 py-2 border border-slate-300 bg-white text-sm font-semibold text-slate-800 hover:bg-slate-50 transition-colors cursor-pointer"
+				>
+					Export CSV
+				</button>
+				<button
+					type="button"
+					hx-post="/ledger/export"
+					hx-include="#ledger-filter-form"
+					hx-vals='{"format":"pdf"}'
+					hx-target="#export-status-slot"
+					hx-swap="innerHTML"
+					hx-confirm="Queue a background PDF export of the currently filtered stock movement ledger?"
+					data-confirm-title="Confirm PDF Export"
+					data-confirm-label="Start PDF Export"
+					data-confirm-tone="primary"
+					class="px-3.5 py-2 border border-slate-300 bg-white text-sm font-semibold text-slate-800 hover:bg-slate-50 transition-colors cursor-pointer"
+				>
+					Export PDF
+				</button>
 				<a
 					href="/products"
 					hx-get="/products"
@@ -130,6 +160,8 @@ templ Ledger(result service.StockMovementListResult, filter service.StockMovemen
 			</div>
 		</form>
 
+		<div id="export-status-slot"></div>
+
 		@partials.LedgerTable(result, isAdmin)
 
 		if isAdmin {
@@ -159,7 +191,7 @@ templ Ledger(result service.StockMovementListResult, filter service.StockMovemen
 					<form
 						method="post"
 						:action="'/ledger/' + voidTarget.id + '/void'"
-						@submit.prevent="htmx.ajax('POST', '/ledger/' + voidTarget.id + '/void', { source: $el, swap: 'none' })"
+						@submit.prevent="window.smartConfirm({ title: 'Confirm Permanent Movement Void', message: 'Void movement #' + voidTarget.id + ' (' + voidTarget.sku + ' ' + voidTarget.type + ' ' + voidTarget.delta + ')? A compensating VOID entry will be permanently recorded.', confirmLabel: 'Confirm Void', tone: 'danger', onConfirm: () => htmx.ajax('POST', '/ledger/' + voidTarget.id + '/void', { source: $el, swap: 'none' }) })"
 						@htmx:after-request="if ($event.detail.successful) { voidOpen = false; $el.reset(); }"
 						class="space-y-4"
 					>

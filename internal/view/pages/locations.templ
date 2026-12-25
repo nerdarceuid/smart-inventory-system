@@ -84,6 +84,10 @@ templ Locations(result service.LocationListResult, canEdit bool) {
 						hx-post="/locations"
 						hx-target="#locations-table-wrapper"
 						hx-swap="outerHTML"
+						hx-confirm="Add this new warehouse location?"
+						data-confirm-title="Confirm New Location"
+						data-confirm-label="Create Location"
+						data-confirm-tone="primary"
 						@htmx:after-request="if ($event.detail.successful) { createOpen = false; $el.reset(); }"
 						class="space-y-4"
 					>
@@ -126,7 +130,7 @@ templ Locations(result service.LocationListResult, canEdit bool) {
 					<form
 						method="post"
 						:action="'/locations/' + editLocation.id"
-						@submit.prevent="htmx.ajax('POST', '/locations/' + editLocation.id, { source: $el, target: '#locations-table-wrapper', swap: 'outerHTML' })"
+						@submit.prevent="window.smartConfirm({ title: 'Confirm Location Update', message: 'Save changes to location ' + editLocation.code + ' (' + editLocation.name + ')?', confirmLabel: 'Save Changes', tone: 'primary', onConfirm: () => htmx.ajax('POST', '/locations/' + editLocation.id, { source: $el, target: '#locations-table-wrapper', swap: 'outerHTML' }) })"
 						@htmx:after-request="if ($event.detail.successful) { editOpen = false; }"
 						class="space-y-4"
 					>

@@ -79,6 +79,11 @@ templ UsersTable(users []store.ListUsersRow, currentAdminID int64) {
 										hx-post={ fmt.Sprintf("/users/%d/role", u.ID) }
 										hx-target="#users-table-wrapper"
 										hx-swap="outerHTML"
+										hx-confirm={ fmt.Sprintf("Update role and status for %s? Active sessions for this user will be signed out immediately.", u.Email) }
+										data-confirm-title="Confirm Role & Status Change"
+										data-confirm-label="Save Role & Status"
+										data-confirm-tone="danger"
+										data-confirm-user-email={ u.Email }
 										class="inline-flex items-center gap-1.5"
 									>
 										<select name="role" class="rounded border border-slate-300 bg-white px-2 py-1 text-xs font-mono text-slate-800">
