@@ -45,7 +45,7 @@ templ Ledger(result service.StockMovementListResult, filter service.StockMovemen
 					hx-get="/products"
 					hx-target="#main-content"
 					hx-push-url="true"
-					class="px-3.5 py-2 rounded-md bg-orange-500 text-sm font-semibold text-white hover:bg-orange-600 transition-colors"
+					class="px-3.5 py-2 bg-orange-500 text-sm font-semibold text-white hover:bg-orange-600 transition-colors"
 				>
 					Inventory Workspace
 				</a>
@@ -60,15 +60,15 @@ templ Ledger(result service.StockMovementListResult, filter service.StockMovemen
 			hx-get="/ledger"
 			hx-target="#ledger-table-wrapper"
 			hx-swap="outerHTML"
-			hx-trigger="change, submit, ledgerChanged from:body"
-			class="bg-white border border-slate-200 rounded-lg p-4 shadow-xs space-y-3"
+			hx-trigger="change, submit, ledgerChanged from:body, sse:ledger-updated"
+			class="bg-white border border-slate-200 p-4 space-y-3"
 		>
 			<div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
 				<div>
 					<label for="ledger-product" class="block text-[11px] font-semibold uppercase tracking-wider text-slate-500 mb-1">
 						Product
 					</label>
-					<select id="ledger-product" name="product_id" class="w-full rounded-md border border-slate-300 bg-white px-3 py-1.5 text-sm">
+					<select id="ledger-product" name="product_id" class="w-full border border-slate-300 bg-white px-3 py-1.5 text-sm">
 						<option value="">All Products</option>
 						for _, p := range products {
 							<option value={ fmt.Sprintf("%d", p.ID) } selected?={ filter.ProductID == p.ID }>
@@ -81,7 +81,7 @@ templ Ledger(result service.StockMovementListResult, filter service.StockMovemen
 					<label for="ledger-type" class="block text-[11px] font-semibold uppercase tracking-wider text-slate-500 mb-1">
 						Movement Type
 					</label>
-					<select id="ledger-type" name="movement_type" class="w-full rounded-md border border-slate-300 bg-white px-3 py-1.5 text-sm font-mono">
+					<select id="ledger-type" name="movement_type" class="w-full border border-slate-300 bg-white px-3 py-1.5 text-sm font-mono">
 						<option value="" selected?={ filter.MovementType == "" }>All Types</option>
 						<option value="IN" selected?={ filter.MovementType == store.StockMovementsMovementTypeIN }>IN</option>
 						<option value="OUT" selected?={ filter.MovementType == store.StockMovementsMovementTypeOUT }>OUT</option>
@@ -98,7 +98,7 @@ templ Ledger(result service.StockMovementListResult, filter service.StockMovemen
 						name="from"
 						type="date"
 						value={ filter.FromDate }
-						class="w-full rounded-md border border-slate-300 px-3 py-1.5 text-sm focus:border-orange-500 focus:outline-none focus:ring-2 focus:ring-orange-500/20"
+						class="w-full border border-slate-300 px-3 py-1.5 text-sm focus:border-orange-500 focus:outline-none focus:ring-2 focus:ring-orange-500/20"
 					/>
 				</div>
 				<div>
@@ -110,7 +110,7 @@ templ Ledger(result service.StockMovementListResult, filter service.StockMovemen
 						name="to"
 						type="date"
 						value={ filter.ToDate }
-						class="w-full rounded-md border border-slate-300 px-3 py-1.5 text-sm focus:border-orange-500 focus:outline-none focus:ring-2 focus:ring-orange-500/20"
+						class="w-full border border-slate-300 px-3 py-1.5 text-sm focus:border-orange-500 focus:outline-none focus:ring-2 focus:ring-orange-500/20"
 					/>
 				</div>
 			</div>
@@ -140,12 +140,12 @@ templ Ledger(result service.StockMovementListResult, filter service.StockMovemen
 				class="fixed inset-0 z-40 flex items-center justify-center bg-slate-950/60 p-4"
 				@keydown.escape.window="voidOpen = false"
 			>
-				<div class="w-full max-w-md rounded-xl bg-white shadow-xl border border-rose-200 p-6 space-y-4" @click.outside="voidOpen = false">
+				<div class="w-full max-w-md rounded-none bg-white shadow-xl border border-rose-200 p-6 space-y-4" @click.outside="voidOpen = false">
 					<div class="flex items-center justify-between">
 						<h2 class="text-base font-bold text-slate-900">Void Stock Movement</h2>
 						<button type="button" @click="voidOpen = false" class="text-slate-400 hover:text-slate-600 cursor-pointer" aria-label="Close">✕</button>
 					</div>
-					<div class="rounded-md border border-rose-200 bg-rose-50 px-3.5 py-2.5 text-xs text-rose-900 space-y-1">
+					<div class="border border-rose-200 bg-rose-50 px-3.5 py-2.5 text-xs text-rose-900 space-y-1">
 						<p>
 							Reversing movement <span class="font-mono font-bold" x-text="'#' + voidTarget.id"></span>
 							(<span class="font-mono font-semibold" x-text="voidTarget.sku"></span> —
@@ -174,14 +174,14 @@ templ Ledger(result service.StockMovementListResult, filter service.StockMovemen
 								required
 								maxlength="255"
 								placeholder="e.g. Duplicate receiving entry"
-								class="w-full rounded-md border border-slate-300 px-3 py-2 text-sm focus:border-orange-500 focus:outline-none focus:ring-2 focus:ring-orange-500/20"
+								class="w-full border border-slate-300 px-3 py-2 text-sm focus:border-orange-500 focus:outline-none focus:ring-2 focus:ring-orange-500/20"
 							/>
 						</div>
 						<div class="flex justify-end gap-2 pt-2">
-							<button type="button" @click="voidOpen = false" class="px-3.5 py-2 rounded-md border border-slate-300 text-sm font-medium text-slate-700 hover:bg-slate-50 cursor-pointer">
+							<button type="button" @click="voidOpen = false" class="px-3.5 py-2 border border-slate-300 text-sm font-medium text-slate-700 hover:bg-slate-50 cursor-pointer">
 								Cancel
 							</button>
-							<button type="submit" class="px-3.5 py-2 rounded-md bg-rose-600 text-sm font-semibold text-white hover:bg-rose-700 cursor-pointer">
+							<button type="submit" class="px-3.5 py-2 bg-rose-600 text-sm font-semibold text-white hover:bg-rose-700 cursor-pointer">
 								Confirm Void
 							</button>
 						</div>

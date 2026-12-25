@@ -50,7 +50,7 @@ func ledgerRowClass(isVoided bool, mType store.StockMovementsMovementType) strin
 }
 
 templ LedgerTable(result service.StockMovementListResult, isAdmin bool) {
-	<div id="ledger-table-wrapper" class="bg-white border border-slate-200 rounded-lg shadow-xs overflow-hidden">
+	<div id="ledger-table-wrapper" class="bg-white border border-slate-200 overflow-hidden">
 		<div class="overflow-x-auto">
 			<table class="min-w-full divide-y divide-slate-200 text-sm">
 				<thead class="bg-slate-50 text-xs font-semibold uppercase tracking-wider text-slate-500">
@@ -91,11 +91,11 @@ templ LedgerTable(result service.StockMovementListResult, isAdmin bool) {
 							</td>
 							<td class="px-4 py-3 whitespace-nowrap">
 								<div class="flex flex-wrap items-center gap-1.5">
-									<span class={ "inline-flex items-center px-2 py-0.5 rounded border font-mono text-[11px] font-semibold", movementTypeBadgeClass(m.MovementType) }>
+									<span class={ "inline-flex items-center px-2 py-0.5 border font-mono text-[11px] font-semibold", movementTypeBadgeClass(m.MovementType) }>
 										{ string(m.MovementType) }
 									</span>
 									if m.IsVoided {
-										<span class="inline-flex items-center px-1.5 py-0.5 rounded bg-rose-100 text-rose-800 border border-rose-300 text-[10px] font-semibold uppercase tracking-wide">
+										<span class="inline-flex items-center px-1.5 py-0.5 bg-rose-100 text-rose-800 border border-rose-300 text-[10px] font-semibold uppercase tracking-wide">
 											Voided
 										</span>
 									}
@@ -129,7 +129,7 @@ templ LedgerTable(result service.StockMovementListResult, isAdmin bool) {
 											data-delta={ formatSignedDelta(m.QuantityDelta) }
 											data-reason={ m.Reason }
 											@click="openVoidFromDataset($el.dataset)"
-											class="px-2.5 py-1 rounded text-xs font-medium border border-rose-300 bg-white text-rose-700 hover:bg-rose-50 transition-colors cursor-pointer"
+											class="px-2.5 py-1 text-xs font-medium border border-rose-300 bg-white text-rose-700 hover:bg-rose-50 transition-colors cursor-pointer"
 										>
 											Void
 										</button>
@@ -155,12 +155,12 @@ templ LedgerTable(result service.StockMovementListResult, isAdmin bool) {
 						hx-include="#ledger-filter-form"
 						hx-target="#ledger-table-wrapper"
 						hx-swap="outerHTML"
-						class="px-2.5 py-1 rounded border border-slate-300 bg-white text-slate-700 hover:bg-slate-100 font-medium cursor-pointer"
+						class="px-2.5 py-1 border border-slate-300 bg-white text-slate-700 hover:bg-slate-100 font-medium cursor-pointer"
 					>
 						Previous
 					</button>
 				} else {
-					<span class="px-2.5 py-1 rounded border border-slate-200 bg-slate-100 text-slate-400 font-medium">
+					<span class="px-2.5 py-1 border border-slate-200 bg-slate-100 text-slate-400 font-medium">
 						Previous
 					</span>
 				}
@@ -171,12 +171,12 @@ templ LedgerTable(result service.StockMovementListResult, isAdmin bool) {
 						hx-include="#ledger-filter-form"
 						hx-target="#ledger-table-wrapper"
 						hx-swap="outerHTML"
-						class="px-2.5 py-1 rounded border border-slate-300 bg-white text-slate-700 hover:bg-slate-100 font-medium cursor-pointer"
+						class="px-2.5 py-1 border border-slate-300 bg-white text-slate-700 hover:bg-slate-100 font-medium cursor-pointer"
 					>
 						Next
 					</button>
 				} else {
-					<span class="px-2.5 py-1 rounded border border-slate-200 bg-slate-100 text-slate-400 font-medium">
+					<span class="px-2.5 py-1 border border-slate-200 bg-slate-100 text-slate-400 font-medium">
 						Next
 					</span>
 				}

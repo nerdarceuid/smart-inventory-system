@@ -4,7 +4,7 @@ import "fmt"
 
 templ InlineError(message string) {
 	if message != "" {
-		<div role="alert" class="rounded-md border border-rose-200 bg-rose-50 px-3.5 py-2.5 text-sm text-rose-800 flex items-start gap-2">
+		<div role="alert" class="border border-rose-200 bg-rose-50 px-3.5 py-2.5 text-sm text-rose-800 flex items-start gap-2">
 			<svg class="w-4 h-4 text-rose-600 shrink-0 mt-0.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
 				<circle cx="12" cy="12" r="10"></circle>
 				<line x1="12" x2="12" y1="8" y2="12"></line>
@@ -36,7 +36,7 @@ templ ToastOOB(kind string, message string) {
 }
 
 func toastClasses(kind string) string {
-	base := "pointer-events-auto rounded-lg border px-4 py-3 shadow-md"
+	base := "pointer-events-auto border px-4 py-3 shadow-sm"
 	if kind == "error" {
 		return fmt.Sprintf("%s bg-rose-50 border-rose-200 text-rose-900", base)
 	}
