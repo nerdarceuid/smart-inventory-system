@@ -14,6 +14,7 @@ templ Products(result service.ProductListResult, filter service.ProductFilter, s
 		x-data="{
 			createOpen: false,
 			editOpen: false,
+			stockOpen: false,
 			editProduct: {
 				id: 0,
 				sku: '',
@@ -25,6 +26,13 @@ templ Products(result service.ProductListResult, filter service.ProductFilter, s
 				lead_time_days: 7,
 				unit_cost: '0.00',
 				selling_price: '0.00'
+			},
+			stockTarget: {
+				id: 0,
+				sku: '',
+				name: '',
+				current_qty: 0,
+				movement_type: 'IN'
 			},
 			openEditFromDataset(ds) {
 				this.editProduct = {
@@ -40,6 +48,16 @@ templ Products(result service.ProductListResult, filter service.ProductFilter, s
 					selling_price: ds.sellingPrice || '0.00'
 				};
 				this.editOpen = true;
+			},
+			openStockFromDataset(ds) {
+				this.stockTarget = {
+					id: ds.id,
+					sku: ds.sku || '',
+					name: ds.name || '',
+					current_qty: ds.currentQty || 0,
+					movement_type: 'IN'
+				};
+				this.stockOpen = true;
 			}
 		}"
 	>
@@ -354,6 +372,91 @@ templ Products(result service.ProductListResult, filter service.ProductFilter, s
 							</button>
 							<button type="submit" class="px-3.5 py-2 rounded-md bg-orange-500 text-sm font-semibold text-white hover:bg-orange-600 cursor-pointer">
 								Save Changes
+							</button>
+						</div>
+					</form>
+				</div>
+			</div>
+
+			<!-- Adjust Stock Modal -->
+			<div
+				x-show="stockOpen"
+				x-cloak
+				class="fixed inset-0 z-40 flex items-center justify-center bg-slate-950/60 p-4"
+				@keydown.escape.window="stockOpen = false"
+			>
+				<div class="w-full max-w-md rounded-xl bg-white shadow-xl border border-slate-200 p-6 space-y-4" @click.outside="stockOpen = false">
+					<div class="flex items-center justify-between">
+						<h2 class="text-base font-bold text-slate-900">Record Stock Movement</h2>
+						<button type="button" @click="stockOpen = false" class="text-slate-400 hover:text-slate-600 cursor-pointer" aria-label="Close">✕</button>
+					</div>
+					<div class="rounded-md border border-orange-200 bg-orange-50/70 px-3.5 py-2.5 text-xs text-slate-700 flex items-center justify-between gap-2">
+						<div>
+							<div class="font-mono font-bold text-slate-900" x-text="stockTarget.sku"></div>
+							<div x-text="stockTarget.name"></div>
+						</div>
+						<div class="text-right shrink-0">
+							<div class="text-[10px] uppercase tracking-wider text-slate-500">Current Stock</div>
+							<div class="font-mono text-sm font-bold text-orange-700" x-text="stockTarget.current_qty"></div>
+						</div>
+					</div>
+					<form
+						method="post"
+						:action="'/products/' + stockTarget.id + '/stock'"
+						@submit.prevent="htmx.ajax('POST', '/products/' + stockTarget.id + '/stock', { source: $el, swap: 'none' })"
+						@htmx:after-request="if ($event.detail.successful) { stockOpen = false; $el.reset(); stockTarget.movement_type = 'IN'; }"
+						class="space-y-4"
+					>
+						<div>
+							<label for="stock-movement-type" class="block text-xs font-semibold uppercase tracking-wider text-slate-600 mb-1">
+								Movement Type
+							</label>
+							<select
+								id="stock-movement-type"
+								name="movement_type"
+								x-model="stockTarget.movement_type"
+								class="w-full rounded-md border border-slate-300 bg-white px-3 py-2 text-sm font-mono"
+							>
+								<option value="IN">IN — Receive / Add Stock</option>
+								<option value="OUT">OUT — Ship / Deduct Stock</option>
+								<option value="ADJUSTMENT">ADJUSTMENT — Signed Delta (+/-)</option>
+							</select>
+						</div>
+						<div>
+							<label for="stock-quantity" class="block text-xs font-semibold uppercase tracking-wider text-slate-600 mb-1">
+								<span x-show="stockTarget.movement_type !== 'ADJUSTMENT'">Quantity (positive units)</span>
+								<span x-show="stockTarget.movement_type === 'ADJUSTMENT'">Quantity Delta (e.g. +5 or -3)</span>
+							</label>
+							<input
+								id="stock-quantity"
+								name="quantity"
+								type="number"
+								required
+								:min="stockTarget.movement_type === 'ADJUSTMENT' ? null : 1"
+								placeholder="e.g. 25"
+								class="w-full rounded-md border border-slate-300 px-3 py-2 text-sm font-mono focus:border-orange-500 focus:outline-none focus:ring-2 focus:ring-orange-500/20"
+							/>
+						</div>
+						<div>
+							<label for="stock-reason" class="block text-xs font-semibold uppercase tracking-wider text-slate-600 mb-1">
+								Reason
+							</label>
+							<input
+								id="stock-reason"
+								name="reason"
+								type="text"
+								required
+								maxlength="255"
+								placeholder="e.g. PO-1042 received or cycle count"
+								class="w-full rounded-md border border-slate-300 px-3 py-2 text-sm focus:border-orange-500 focus:outline-none focus:ring-2 focus:ring-orange-500/20"
+							/>
+						</div>
+						<div class="flex justify-end gap-2 pt-2">
+							<button type="button" @click="stockOpen = false" class="px-3.5 py-2 rounded-md border border-slate-300 text-sm font-medium text-slate-700 hover:bg-slate-50 cursor-pointer">
+								Cancel
+							</button>
+							<button type="submit" class="px-3.5 py-2 rounded-md bg-orange-500 text-sm font-semibold text-white hover:bg-orange-600 cursor-pointer">
+								Submit Movement
 							</button>
 						</div>
 					</form>

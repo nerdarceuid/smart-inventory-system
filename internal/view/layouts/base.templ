@@ -32,7 +32,7 @@ templ Base(title string, csrfToken string, actor *service.Actor) {
 		<head>
 			<meta charset="UTF-8"/>
 			<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
-			<meta name="htmx-config" content='{"responseHandling":[{"code":"204","swap":false},{"code":"[23]..","swap":true},{"code":"401","swap":true},{"code":"403","swap":true},{"code":"409","swap":true},{"code":"422","swap":true},{"code":"429","swap":true},{"code":"[45]..","swap":false,"error":true}]}'/>
+			<meta name="htmx-config" content='{"responseHandling":[{"code":"204","swap":false},{"code":"[23]..","swap":true},{"code":"400","swap":true},{"code":"401","swap":true},{"code":"403","swap":true},{"code":"404","swap":true},{"code":"409","swap":true},{"code":"422","swap":true},{"code":"429","swap":true},{"code":"[45]..","swap":false,"error":true}]}'/>
 			<title>{ title } — Smart Inventory</title>
 			<link rel="stylesheet" href="/static/css/app.css"/>
 			<script src="/static/vendor/htmx.min.js" defer></script>
@@ -95,9 +95,15 @@ templ Base(title string, csrfToken string, actor *service.Actor) {
 						>
 							Locations
 						</a>
-						<span class="px-3 py-1.5 rounded-md text-slate-400 cursor-not-allowed" title="Coming soon">
+						<a
+							href="/ledger"
+							hx-get="/ledger"
+							hx-target="#main-content"
+							hx-push-url="true"
+							class="px-3 py-1.5 rounded-md text-slate-700 hover:bg-orange-50 hover:text-orange-600 transition-colors"
+						>
 							Ledger
-						</span>
+						</a>
 						<span class="px-3 py-1.5 rounded-md text-slate-400 cursor-not-allowed" title="Coming soon">
 							Alerts
 						</span>
@@ -164,6 +170,9 @@ templ Base(title string, csrfToken string, actor *service.Actor) {
 					</a>
 					<a href="/locations" hx-get="/locations" hx-target="#main-content" hx-push-url="true" @click="mobileNavOpen = false" class="block px-3 py-2 rounded-md text-slate-700 hover:bg-orange-50 hover:text-orange-600">
 						Locations
+					</a>
+					<a href="/ledger" hx-get="/ledger" hx-target="#main-content" hx-push-url="true" @click="mobileNavOpen = false" class="block px-3 py-2 rounded-md text-slate-700 hover:bg-orange-50 hover:text-orange-600">
+						Ledger
 					</a>
 					if actor != nil && actor.Role == store.UsersRoleADMIN {
 						<a href="/users" hx-get="/users" hx-target="#main-content" hx-push-url="true" @click="mobileNavOpen = false" class="block px-3 py-2 rounded-md text-slate-700 hover:bg-orange-50 hover:text-orange-600">

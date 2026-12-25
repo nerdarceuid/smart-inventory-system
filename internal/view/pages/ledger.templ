@@ -1,0 +1,193 @@
+package pages
+
+import (
+	"fmt"
+
+	"github.com/nerdarceuid/smart-inventory-system/internal/service"
+	"github.com/nerdarceuid/smart-inventory-system/internal/store"
+	"github.com/nerdarceuid/smart-inventory-system/internal/view/partials"
+)
+
+templ Ledger(result service.StockMovementListResult, filter service.StockMovementFilter, products []store.ListAllProductsSummaryRow, isAdmin bool) {
+	<section
+		class="space-y-6"
+		x-data="{
+			voidOpen: false,
+			voidTarget: {
+				id: 0,
+				sku: '',
+				type: '',
+				delta: '',
+				reason: ''
+			},
+			openVoidFromDataset(ds) {
+				this.voidTarget = {
+					id: ds.id,
+					sku: ds.sku || '',
+					type: ds.type || '',
+					delta: ds.delta || '',
+					reason: ds.reason || ''
+				};
+				this.voidOpen = true;
+			}
+		}"
+	>
+		<div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+			<div>
+				<h1 class="text-2xl font-bold tracking-tight text-slate-900">Stock Movement Ledger</h1>
+				<p class="text-sm text-slate-600 mt-1">
+					Append-only audit trail of every stock receipt, deduction, adjustment, and reversal.
+				</p>
+			</div>
+			<div class="flex items-center gap-2">
+				<a
+					href="/products"
+					hx-get="/products"
+					hx-target="#main-content"
+					hx-push-url="true"
+					class="px-3.5 py-2 rounded-md bg-orange-500 text-sm font-semibold text-white hover:bg-orange-600 transition-colors"
+				>
+					Inventory Workspace
+				</a>
+			</div>
+		</div>
+
+		<!-- Filter Toolbar -->
+		<form
+			id="ledger-filter-form"
+			method="get"
+			action="/ledger"
+			hx-get="/ledger"
+			hx-target="#ledger-table-wrapper"
+			hx-swap="outerHTML"
+			hx-trigger="change, submit, ledgerChanged from:body"
+			class="bg-white border border-slate-200 rounded-lg p-4 shadow-xs space-y-3"
+		>
+			<div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+				<div>
+					<label for="ledger-product" class="block text-[11px] font-semibold uppercase tracking-wider text-slate-500 mb-1">
+						Product
+					</label>
+					<select id="ledger-product" name="product_id" class="w-full rounded-md border border-slate-300 bg-white px-3 py-1.5 text-sm">
+						<option value="">All Products</option>
+						for _, p := range products {
+							<option value={ fmt.Sprintf("%d", p.ID) } selected?={ filter.ProductID == p.ID }>
+								{ p.Sku } — { p.Name }
+							</option>
+						}
+					</select>
+				</div>
+				<div>
+					<label for="ledger-type" class="block text-[11px] font-semibold uppercase tracking-wider text-slate-500 mb-1">
+						Movement Type
+					</label>
+					<select id="ledger-type" name="movement_type" class="w-full rounded-md border border-slate-300 bg-white px-3 py-1.5 text-sm font-mono">
+						<option value="" selected?={ filter.MovementType == "" }>All Types</option>
+						<option value="IN" selected?={ filter.MovementType == store.StockMovementsMovementTypeIN }>IN</option>
+						<option value="OUT" selected?={ filter.MovementType == store.StockMovementsMovementTypeOUT }>OUT</option>
+						<option value="ADJUSTMENT" selected?={ filter.MovementType == store.StockMovementsMovementTypeADJUSTMENT }>ADJUSTMENT</option>
+						<option value="VOID" selected?={ filter.MovementType == store.StockMovementsMovementTypeVOID }>VOID</option>
+					</select>
+				</div>
+				<div>
+					<label for="ledger-from" class="block text-[11px] font-semibold uppercase tracking-wider text-slate-500 mb-1">
+						From Date (UTC)
+					</label>
+					<input
+						id="ledger-from"
+						name="from"
+						type="date"
+						value={ filter.FromDate }
+						class="w-full rounded-md border border-slate-300 px-3 py-1.5 text-sm focus:border-orange-500 focus:outline-none focus:ring-2 focus:ring-orange-500/20"
+					/>
+				</div>
+				<div>
+					<label for="ledger-to" class="block text-[11px] font-semibold uppercase tracking-wider text-slate-500 mb-1">
+						To Date (UTC)
+					</label>
+					<input
+						id="ledger-to"
+						name="to"
+						type="date"
+						value={ filter.ToDate }
+						class="w-full rounded-md border border-slate-300 px-3 py-1.5 text-sm focus:border-orange-500 focus:outline-none focus:ring-2 focus:ring-orange-500/20"
+					/>
+				</div>
+			</div>
+			<div class="flex items-center justify-between pt-1 border-t border-slate-100 text-xs">
+				<span class="text-slate-500">
+					Voided entries remain visible in red with a linked compensating VOID record.
+				</span>
+				<a
+					href="/ledger"
+					hx-get="/ledger"
+					hx-target="#main-content"
+					hx-push-url="true"
+					class="font-medium text-slate-500 hover:text-slate-900"
+				>
+					Reset filters
+				</a>
+			</div>
+		</form>
+
+		@partials.LedgerTable(result, isAdmin)
+
+		if isAdmin {
+			<!-- Admin Void Movement Modal -->
+			<div
+				x-show="voidOpen"
+				x-cloak
+				class="fixed inset-0 z-40 flex items-center justify-center bg-slate-950/60 p-4"
+				@keydown.escape.window="voidOpen = false"
+			>
+				<div class="w-full max-w-md rounded-xl bg-white shadow-xl border border-rose-200 p-6 space-y-4" @click.outside="voidOpen = false">
+					<div class="flex items-center justify-between">
+						<h2 class="text-base font-bold text-slate-900">Void Stock Movement</h2>
+						<button type="button" @click="voidOpen = false" class="text-slate-400 hover:text-slate-600 cursor-pointer" aria-label="Close">✕</button>
+					</div>
+					<div class="rounded-md border border-rose-200 bg-rose-50 px-3.5 py-2.5 text-xs text-rose-900 space-y-1">
+						<p>
+							Reversing movement <span class="font-mono font-bold" x-text="'#' + voidTarget.id"></span>
+							(<span class="font-mono font-semibold" x-text="voidTarget.sku"></span> —
+							<span class="font-mono font-semibold" x-text="voidTarget.type"></span>
+							<span class="font-mono font-bold" x-text="voidTarget.delta"></span>).
+						</p>
+						<p class="text-rose-700">
+							Original entry stays in the audit log; a compensating VOID entry will reverse the balance.
+						</p>
+					</div>
+					<form
+						method="post"
+						:action="'/ledger/' + voidTarget.id + '/void'"
+						@submit.prevent="htmx.ajax('POST', '/ledger/' + voidTarget.id + '/void', { source: $el, swap: 'none' })"
+						@htmx:after-request="if ($event.detail.successful) { voidOpen = false; $el.reset(); }"
+						class="space-y-4"
+					>
+						<div>
+							<label for="void-reason" class="block text-xs font-semibold uppercase tracking-wider text-slate-600 mb-1">
+								Reason for Voiding
+							</label>
+							<input
+								id="void-reason"
+								name="reason"
+								type="text"
+								required
+								maxlength="255"
+								placeholder="e.g. Duplicate receiving entry"
+								class="w-full rounded-md border border-slate-300 px-3 py-2 text-sm focus:border-orange-500 focus:outline-none focus:ring-2 focus:ring-orange-500/20"
+							/>
+						</div>
+						<div class="flex justify-end gap-2 pt-2">
+							<button type="button" @click="voidOpen = false" class="px-3.5 py-2 rounded-md border border-slate-300 text-sm font-medium text-slate-700 hover:bg-slate-50 cursor-pointer">
+								Cancel
+							</button>
+							<button type="submit" class="px-3.5 py-2 rounded-md bg-rose-600 text-sm font-semibold text-white hover:bg-rose-700 cursor-pointer">
+								Confirm Void
+							</button>
+						</div>
+					</form>
+				</div>
+			</div>
+		}
+	</section>
+}

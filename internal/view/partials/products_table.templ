@@ -96,23 +96,36 @@ templ ProductsTable(result service.ProductListResult, canEdit bool) {
 							</td>
 							if canEdit {
 								<td class="px-4 py-3 text-right whitespace-nowrap">
-									<button
-										type="button"
-										data-id={ fmt.Sprintf("%d", p.ID) }
-										data-sku={ p.Sku }
-										data-name={ p.Name }
-										data-category={ p.Category }
-										data-supplier-id={ fmt.Sprintf("%d", p.SupplierID) }
-										data-location-id={ fmt.Sprintf("%d", p.LocationID) }
-										data-reorder-point={ fmt.Sprintf("%d", p.ReorderPoint) }
-										data-lead-time-days={ fmt.Sprintf("%d", p.LeadTimeDays) }
-										data-unit-cost={ p.UnitCost }
-										data-selling-price={ p.SellingPrice }
-										@click="openEditFromDataset($el.dataset)"
-										class="px-2.5 py-1 rounded text-xs font-medium border border-slate-300 bg-white text-slate-700 hover:bg-slate-50 transition-colors cursor-pointer"
-									>
-										Edit
-									</button>
+									<div class="inline-flex items-center justify-end gap-1.5">
+										<button
+											type="button"
+											data-id={ fmt.Sprintf("%d", p.ID) }
+											data-sku={ p.Sku }
+											data-name={ p.Name }
+											data-current-qty={ fmt.Sprintf("%d", p.CurrentQty) }
+											@click="openStockFromDataset($el.dataset)"
+											class="px-2.5 py-1 rounded text-xs font-medium bg-orange-50 text-orange-700 border border-orange-200 hover:bg-orange-100 transition-colors cursor-pointer"
+										>
+											Adjust Stock
+										</button>
+										<button
+											type="button"
+											data-id={ fmt.Sprintf("%d", p.ID) }
+											data-sku={ p.Sku }
+											data-name={ p.Name }
+											data-category={ p.Category }
+											data-supplier-id={ fmt.Sprintf("%d", p.SupplierID) }
+											data-location-id={ fmt.Sprintf("%d", p.LocationID) }
+											data-reorder-point={ fmt.Sprintf("%d", p.ReorderPoint) }
+											data-lead-time-days={ fmt.Sprintf("%d", p.LeadTimeDays) }
+											data-unit-cost={ p.UnitCost }
+											data-selling-price={ p.SellingPrice }
+											@click="openEditFromDataset($el.dataset)"
+											class="px-2.5 py-1 rounded text-xs font-medium border border-slate-300 bg-white text-slate-700 hover:bg-slate-50 transition-colors cursor-pointer"
+										>
+											Edit
+										</button>
+									</div>
 								</td>
 							}
 						</tr>
