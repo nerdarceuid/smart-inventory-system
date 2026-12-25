@@ -2,6 +2,20 @@
 @source "../../internal/view";
 @source "../js";
 
+[x-cloak] {
+	display: none !important;
+}
+
+.htmx-indicator {
+	opacity: 0;
+	transition: opacity 200ms ease-in;
+}
+
+.htmx-request .htmx-indicator,
+.htmx-request.htmx-indicator {
+	opacity: 1;
+}
+
 @keyframes boxPopCycle {
 	0% {
 		opacity: 0;
@@ -35,4 +49,32 @@
 	opacity: 0;
 	animation: boxPopCycle 10.5s ease-in-out infinite;
 	will-change: transform, opacity;
+}
+
+.anim-delay-0 {
+	animation-delay: 0s;
+}
+
+.anim-delay-1500 {
+	animation-delay: 1.5s;
+}
+
+.anim-delay-3000 {
+	animation-delay: 3s;
+}
+
+.anim-delay-4500 {
+	animation-delay: 4.5s;
+}
+
+.anim-delay-6000 {
+	animation-delay: 6s;
+}
+
+.anim-delay-7500 {
+	animation-delay: 7.5s;
+}
+
+.anim-delay-9000 {
+	animation-delay: 9s;
 }
