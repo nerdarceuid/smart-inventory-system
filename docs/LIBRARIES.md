@@ -45,4 +45,4 @@ All frontend assets are vendored locally for **Level 1 (LAN-Offline)** reliabili
 | **Air** | Implemented | Hot-reloads Go and `templ` builds during local development |
 | **golangci-lint** | Implemented | Static analysis and Go style enforcement |
 | **Docker Compose** | Implemented | Local and LAN orchestration for MySQL 8 and Valkey |
-| **Caddy** | Not Implemented | Reverse proxy for LAN/production HTTPS (`tls internal`) |
+| **Caddy** | Implemented | Reverse proxy for LAN/production HTTPS (`tls internal`) |
