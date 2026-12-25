@@ -21,6 +21,7 @@ import (
 	"github.com/nerdarceuid/smart-inventory-system/internal/platform"
 	"github.com/nerdarceuid/smart-inventory-system/internal/service"
 	"github.com/nerdarceuid/smart-inventory-system/internal/store"
+	"github.com/nerdarceuid/smart-inventory-system/internal/worker"
 )
 
 type redisPinger struct {
@@ -107,6 +108,13 @@ func run() error {
 	eventBus := service.NewValkeyEventBus(rdb, logger)
 	go eventBus.Run(rootCtx)
 
+	asynqClient := worker.NewAsynqClient(worker.RedisConnOpt(cfg))
+	defer func() {
+		if closeErr := asynqClient.Close(); closeErr != nil {
+			logger.Warn("close asynq client", slog.Any("error", closeErr))
+		}
+	}()
+
 	sessions := service.NewValkeySessionStore(rdb, cfg.SessionIdleTTL, cfg.SessionMaxTTL)
 	txRunner := service.NewSQLTxRunner(db)
 	authSvc := service.NewAuthService(queries, sessions, validate, logger)
@@ -117,7 +125,9 @@ func run() error {
 	productSvc.SetEventPublisher(eventBus)
 	stockSvc := service.NewStockService(queries, txRunner, validate, logger)
 	stockSvc.SetEventPublisher(eventBus)
+	exportSvc := service.NewExportService(queries, asynqClient, cfg.ExportRetentionTTL, logger)
 	limiter := middleware.NewLoginRateLimiter(rdb)
+	exportLimiter := middleware.NewExportRateLimiter(rdb)
 
 	healthHandler := handler.NewHealthHandler(db, redisPinger{client: rdb}, logger)
 	homeHandler := handler.NewHomeHandler(cfg.AppEnv, healthHandler, logger)
@@ -128,6 +138,7 @@ func run() error {
 	locationHandler := handler.NewLocationHandler(locationSvc, logger)
 	stockHandler := handler.NewStockHandler(stockSvc, productSvc, logger)
 	eventsHandler := handler.NewEventsHandler(eventBus, productSvc, stockSvc, authSvc, logger)
+	exportHandler := handler.NewExportHandler(exportSvc, exportLimiter, logger)
 
 	router := handler.NewRouter(handler.RouterConfig{
 		Logger:       logger,
@@ -144,6 +155,7 @@ func run() error {
 		Locations:    locationHandler,
 		Stock:        stockHandler,
 		Events:       eventsHandler,
+		Exports:      exportHandler,
 	})
 
 	srv := &http.Server{

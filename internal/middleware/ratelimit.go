@@ -18,6 +18,9 @@ import (
 const (
 	defaultLoginWindow      = 15 * time.Minute
 	defaultLoginMaxFailures = 5
+
+	defaultExportWindow      = 5 * time.Minute
+	defaultExportMaxRequests = 5
 )
 
 // LoginRateLimiter enforces a Valkey-backed sliding window on failed login attempts.
@@ -149,4 +152,68 @@ func ClientIP(r *http.Request, trustProxyHeaders bool) string {
 		return host
 	}
 	return strings.TrimSpace(r.RemoteAddr)
+}
+
+// ExportRateLimiter enforces a Valkey-backed sliding window on heavy report export requests per user.
+type ExportRateLimiter struct {
+	client      redis.Cmdable
+	window      time.Duration
+	maxRequests int64
+	nowFn       func() time.Time
+}
+
+// NewExportRateLimiter constructs an ExportRateLimiter (5 export requests per 5 minutes per user).
+func NewExportRateLimiter(client redis.Cmdable) *ExportRateLimiter {
+	return &ExportRateLimiter{
+		client:      client,
+		window:      defaultExportWindow,
+		maxRequests: defaultExportMaxRequests,
+		nowFn:       func() time.Time { return time.Now().UTC() },
+	}
+}
+
+// Allow checks whether userID is within the export rate window and records the request when allowed.
+func (l *ExportRateLimiter) Allow(ctx context.Context, userID int64) (bool, time.Duration, error) {
+	if l == nil || l.client == nil || userID <= 0 {
+		return true, 0, nil
+	}
+
+	key := fmt.Sprintf("rl:export:user:%d", userID)
+	now := l.nowFn()
+	cutoff := strconv.FormatInt(now.Add(-l.window).UnixNano(), 10)
+
+	pipe := l.client.TxPipeline()
+	pipe.ZRemRangeByScore(ctx, key, "-inf", cutoff)
+	cardCmd := pipe.ZCard(ctx, key)
+	oldestCmd := pipe.ZRangeWithScores(ctx, key, 0, 0)
+	if _, err := pipe.Exec(ctx); err != nil {
+		return false, 0, fmt.Errorf("evaluate export rate limit: %w", err)
+	}
+
+	if cardCmd.Val() >= l.maxRequests {
+		retryAfter := l.window
+		if items := oldestCmd.Val(); len(items) > 0 {
+			oldestAt := time.Unix(0, int64(items[0].Score)).UTC()
+			if rem := oldestAt.Add(l.window).Sub(now); rem > 0 {
+				retryAfter = rem
+			} else {
+				retryAfter = time.Second
+			}
+		}
+		return false, retryAfter, nil
+	}
+
+	suffixBytes := make([]byte, 8)
+	if _, err := rand.Read(suffixBytes); err != nil {
+		return false, 0, fmt.Errorf("generate export rate limit member: %w", err)
+	}
+	member := fmt.Sprintf("%d:%s", now.UnixNano(), hex.EncodeToString(suffixBytes))
+
+	recordPipe := l.client.TxPipeline()
+	recordPipe.ZAdd(ctx, key, redis.Z{Score: float64(now.UnixNano()), Member: member})
+	recordPipe.Expire(ctx, key, l.window)
+	if _, err := recordPipe.Exec(ctx); err != nil {
+		return false, 0, fmt.Errorf("record export rate limit hit: %w", err)
+	}
+	return true, 0, nil
 }

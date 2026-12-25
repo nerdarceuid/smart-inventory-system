@@ -1,0 +1,72 @@
+package partials
+
+import (
+	"fmt"
+	"strings"
+
+	"github.com/nerdarceuid/smart-inventory-system/internal/service"
+)
+
+templ ExportJobStatus(status service.ExportJobStatus) {
+	if status.State == service.ExportStateReady {
+		<div
+			id="export-job-card"
+			class="border border-emerald-300 bg-emerald-50 px-4 py-3 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3"
+		>
+			<div class="space-y-0.5">
+				<div class="flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-emerald-800">
+					<span class="px-1.5 py-0.5 bg-emerald-100 border border-emerald-300 font-mono text-[10px]">
+						{ strings.ToUpper(status.Format) } READY
+					</span>
+					<span class="font-mono text-emerald-900">{ status.Filename }</span>
+				</div>
+				<p class="text-xs text-emerald-800">
+					Generated { fmt.Sprintf("%d", status.RowCount) } movement row(s)
+					if !status.GeneratedAt.IsZero() {
+						<span> at { status.GeneratedAt.UTC().Format("2006-01-02 15:04:05") } UTC</span>
+					}
+					if status.Truncated {
+						<span class="font-semibold"> (capped at maximum export size)</span>
+					}
+					.
+				</p>
+			</div>
+			<div class="flex items-center gap-2">
+				<a
+					href={ templ.SafeURL(fmt.Sprintf("/exports/%s/download", status.JobID)) }
+					download={ status.Filename }
+					class="px-3.5 py-1.5 bg-emerald-700 text-xs font-semibold text-white hover:bg-emerald-800 transition-colors"
+				>
+					Download { strings.ToUpper(status.Format) }
+				</a>
+			</div>
+		</div>
+	} else if status.State == service.ExportStateFailed {
+		<div
+			id="export-job-card"
+			class="border border-rose-300 bg-rose-50 px-4 py-3 flex items-center justify-between gap-3 text-xs text-rose-800"
+		>
+			<div>
+				<span class="font-mono font-semibold uppercase tracking-wider mr-2">Export Failed</span>
+				<span>{ status.ErrorMessage }</span>
+			</div>
+		</div>
+	} else {
+		<div
+			id="export-job-card"
+			hx-get={ fmt.Sprintf("/exports/%s", status.JobID) }
+			hx-trigger="every 1s"
+			hx-swap="outerHTML"
+			class="border border-orange-300 bg-orange-50 px-4 py-3 flex items-center justify-between gap-3 text-xs text-orange-900"
+		>
+			<div class="flex items-center gap-2.5">
+				<span class="inline-block w-2.5 h-2.5 bg-orange-500 animate-pulse"></span>
+				<span class="font-mono font-semibold uppercase tracking-wider">
+					{ strings.ToUpper(status.Format) } Export Queued
+				</span>
+				<span>Generating audit ledger report in the background…</span>
+			</div>
+			<span class="font-mono text-[11px] text-orange-700">Auto-updating</span>
+		</div>
+	}
+}
