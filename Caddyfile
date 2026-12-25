@@ -1,0 +1,45 @@
+# Smart Inventory System — Production LAN Reverse Proxy (Level 1 Self-Hosted)
+#
+# Usage:
+#   INVENTORY_DOMAIN=inventory.local APP_UPSTREAM=127.0.0.1:8080 caddy run --config Caddyfile
+#
+# Trusting the local Root CA on warehouse terminals (PCs / tablets):
+#   Copy Caddy's local root certificate (`pki/authorities/local/root.crt` from Caddy's data dir)
+#   into the OS/browser trust store of authorized LAN devices, and ensure the Go server runs with:
+#     APP_ENV=production
+#     COOKIE_SECURE=true
+#     TRUST_PROXY_HEADERS=true
+#     APP_BASE_URL=https://inventory.local
+
+{$INVENTORY_DOMAIN:inventory.local} {
+	# Issue and auto-renew LAN HTTPS certificates via Caddy's internal PKI (100% offline-capable).
+	tls internal
+
+	# Defense-in-depth request body limit matching Go's http.MaxBytesReader.
+	request_body {
+		max_size 2MB
+	}
+
+	# Harden transport headers (CSP, X-Frame-Options, nosniff, Referrer-Policy, and Permissions-Policy
+	# are emitted directly by Go's SecurityHeaders middleware).
+	header {
+		Strict-Transport-Security "max-age=31536000; includeSubDomains"
+		-Server
+	}
+
+	# Compress HTML, CSS, JS, CSV, and JSON responses (Caddy automatically skips text/event-stream).
+	encode zstd gzip
+
+	# Long-lived authenticated HTMX Server-Sent Events stream: flush frames immediately without buffering.
+	@sse path /events
+	reverse_proxy @sse {$APP_UPSTREAM:127.0.0.1:8080} {
+		flush_interval -1
+	}
+
+	# Standard HTTP and HTMX traffic with active /health probing.
+	reverse_proxy {$APP_UPSTREAM:127.0.0.1:8080} {
+		health_uri /health
+		health_interval 15s
+		health_timeout 3s
+	}
+}
