@@ -87,7 +87,7 @@ func TestHealthCheck_Degraded(t *testing.T) {
 func TestDualRenderHomeAndStatic(t *testing.T) {
 	logger := discardLogger()
 	health := NewHealthHandler(stubDB{}, stubCache{}, logger)
-	home := NewHomeHandler("development", health, logger)
+	home := NewHomeHandler("development", health, nil, logger)
 	authHandler := NewAuthHandler(nil, nil, 45*time.Minute, false, false, logger)
 	userHandler := NewUserHandler(nil, logger)
 
