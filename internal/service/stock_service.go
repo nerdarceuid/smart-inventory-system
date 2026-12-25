@@ -50,10 +50,11 @@ type StockMovementListResult struct {
 
 // StockService enforces atomic row-locked stock mutations and the tamper-evident append-only ledger.
 type StockService struct {
-	queries  store.Querier
-	tx       TxRunner
-	validate *validator.Validate
-	logger   *slog.Logger
+	queries   store.Querier
+	tx        TxRunner
+	validate  *validator.Validate
+	logger    *slog.Logger
+	publisher EventPublisher
 }
 
 // NewStockService constructs a StockService.
@@ -64,6 +65,23 @@ func NewStockService(queries store.Querier, tx TxRunner, validate *validator.Val
 		validate: validate,
 		logger:   logger,
 	}
+}
+
+// SetEventPublisher attaches a best-effort post-commit realtime event publisher.
+func (s *StockService) SetEventPublisher(pub EventPublisher) {
+	s.publisher = pub
+}
+
+// CountOpenAlerts returns the current count of OPEN alerts for the live navbar badge.
+func (s *StockService) CountOpenAlerts(ctx context.Context, actor Actor) (int64, error) {
+	if err := RequireRole(actor, store.UsersRoleADMIN, store.UsersRoleSTAFF, store.UsersRoleVIEWER); err != nil {
+		return 0, err
+	}
+	count, err := s.queries.CountOpenAlerts(ctx)
+	if err != nil {
+		return 0, fmt.Errorf("count open alerts: %w", err)
+	}
+	return count, nil
 }
 
 // ListMovements returns paginated stock movements filtered by product, movement type, and UTC date range.
@@ -158,6 +176,7 @@ func (s *StockService) AdjustStock(ctx context.Context, actor Actor, input Adjus
 	}
 
 	var created store.GetStockMovementByIDRow
+	var reorderPoint int32
 	err := s.tx.WithTx(ctx, func(q store.Querier) error {
 		prod, err := q.GetProductForUpdate(ctx, input.ProductID)
 		if err != nil {
@@ -166,6 +185,7 @@ func (s *StockService) AdjustStock(ctx context.Context, actor Actor, input Adjus
 			}
 			return fmt.Errorf("lock product %d: %w", input.ProductID, err)
 		}
+		reorderPoint = prod.ReorderPoint
 
 		newQty64 := int64(prod.CurrentQty) + int64(input.QuantityDelta)
 		if newQty64 < 0 {
@@ -219,6 +239,7 @@ func (s *StockService) AdjustStock(ctx context.Context, actor Actor, input Adjus
 		slog.Int("quantity_delta", int(created.QuantityDelta)),
 		slog.Int("balance_after", int(created.BalanceAfter)),
 	)
+	s.publishStockEvent(ctx, InventoryEventStockAdjusted, created, reorderPoint)
 	return created, nil
 }
 
@@ -244,6 +265,7 @@ func (s *StockService) VoidMovement(ctx context.Context, actor Actor, input Void
 	}
 
 	var compensating store.GetStockMovementByIDRow
+	var reorderPoint int32
 	err = s.tx.WithTx(ctx, func(q store.Querier) error {
 		prod, err := q.GetProductForUpdate(ctx, snapshot.ProductID)
 		if err != nil {
@@ -252,6 +274,7 @@ func (s *StockService) VoidMovement(ctx context.Context, actor Actor, input Void
 			}
 			return fmt.Errorf("lock product %d for void: %w", snapshot.ProductID, err)
 		}
+		reorderPoint = prod.ReorderPoint
 
 		orig, err := q.GetStockMovementForUpdate(ctx, input.MovementID)
 		if err != nil {
@@ -340,7 +363,24 @@ func (s *StockService) VoidMovement(ctx context.Context, actor Actor, input Void
 		slog.Int("quantity_delta", int(compensating.QuantityDelta)),
 		slog.Int("balance_after", int(compensating.BalanceAfter)),
 	)
+	s.publishStockEvent(ctx, InventoryEventMovementVoided, compensating, reorderPoint)
 	return compensating, nil
+}
+
+func (s *StockService) publishStockEvent(ctx context.Context, kind InventoryEventKind, row store.GetStockMovementByIDRow, reorderPoint int32) {
+	if s.publisher == nil {
+		return
+	}
+	if err := s.publisher.PublishInventoryUpdate(ctx, InventoryUpdateEvent{
+		Kind:         kind,
+		ProductID:    row.ProductID,
+		SKU:          row.ProductSku,
+		CurrentQty:   row.BalanceAfter,
+		ReorderPoint: reorderPoint,
+		MovementID:   row.ID,
+	}); err != nil {
+		s.logger.Warn("publish stock event", slog.Int64("product_id", row.ProductID), slog.Any("error", err))
+	}
 }
 
 func validateMovementDirection(mType store.StockMovementsMovementType, delta int32) error {

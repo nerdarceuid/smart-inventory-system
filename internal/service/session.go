@@ -31,6 +31,7 @@ type Session struct {
 // SessionManager manages opaque session lifecycle in Valkey.
 type SessionManager interface {
 	Create(ctx context.Context, userID int64, email string, role store.UsersRole) (string, error)
+	Get(ctx context.Context, rawToken string) (Session, error)
 	GetAndTouch(ctx context.Context, rawToken string) (Session, error)
 	Delete(ctx context.Context, rawToken string) error
 	RevokeUserSessions(ctx context.Context, userID int64) error
@@ -89,10 +90,36 @@ func (s *ValkeySessionStore) Create(ctx context.Context, userID int64, email str
 	return rawToken, nil
 }
 
+// Get loads a session and enforces absolute max lifetime without refreshing the idle TTL.
+func (s *ValkeySessionStore) Get(ctx context.Context, rawToken string) (Session, error) {
+	sess, _, err := s.loadSession(ctx, rawToken)
+	return sess, err
+}
+
 // GetAndTouch loads a session, enforces absolute max lifetime, and refreshes the sliding idle TTL.
 func (s *ValkeySessionStore) GetAndTouch(ctx context.Context, rawToken string) (Session, error) {
+	sess, remainingMax, err := s.loadSession(ctx, rawToken)
+	if err != nil {
+		return Session{}, err
+	}
+
+	sess.LastSeenAt = s.nowFn()
+	updated, err := json.Marshal(sess)
+	if err != nil {
+		return Session{}, fmt.Errorf("marshal touched session: %w", err)
+	}
+
+	nextTTL := min(s.idleTTL, remainingMax)
+	if err := s.client.Set(ctx, sessionKey(sess.IDHash), updated, nextTTL).Err(); err != nil {
+		return Session{}, fmt.Errorf("refresh session ttl: %w", err)
+	}
+
+	return sess, nil
+}
+
+func (s *ValkeySessionStore) loadSession(ctx context.Context, rawToken string) (Session, time.Duration, error) {
 	if rawToken == "" {
-		return Session{}, ErrUnauthorized
+		return Session{}, 0, ErrUnauthorized
 	}
 
 	idHash := hashSessionToken(rawToken)
@@ -100,37 +127,26 @@ func (s *ValkeySessionStore) GetAndTouch(ctx context.Context, rawToken string) (
 	raw, err := s.client.Get(ctx, key).Bytes()
 	if err != nil {
 		if errors.Is(err, redis.Nil) {
-			return Session{}, ErrUnauthorized
+			return Session{}, 0, ErrUnauthorized
 		}
-		return Session{}, fmt.Errorf("read session from valkey: %w", err)
+		return Session{}, 0, fmt.Errorf("read session from valkey: %w", err)
 	}
 
 	var sess Session
 	if err := json.Unmarshal(raw, &sess); err != nil {
-		return Session{}, fmt.Errorf("decode session: %w", err)
+		return Session{}, 0, fmt.Errorf("decode session: %w", err)
 	}
 
 	now := s.nowFn()
 	remainingMax := s.maxTTL - now.Sub(sess.CreatedAt)
 	if remainingMax <= 0 {
 		if delErr := s.deleteByHash(ctx, sess.UserID, idHash); delErr != nil {
-			return Session{}, fmt.Errorf("cleanup expired session: %w", delErr)
+			return Session{}, 0, fmt.Errorf("cleanup expired session: %w", delErr)
 		}
-		return Session{}, ErrUnauthorized
+		return Session{}, 0, ErrUnauthorized
 	}
 
-	sess.LastSeenAt = now
-	updated, err := json.Marshal(sess)
-	if err != nil {
-		return Session{}, fmt.Errorf("marshal touched session: %w", err)
-	}
-
-	nextTTL := min(s.idleTTL, remainingMax)
-	if err := s.client.Set(ctx, key, updated, nextTTL).Err(); err != nil {
-		return Session{}, fmt.Errorf("refresh session ttl: %w", err)
-	}
-
-	return sess, nil
+	return sess, remainingMax, nil
 }
 
 // Delete removes a single session from Valkey.
