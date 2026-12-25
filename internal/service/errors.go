@@ -21,6 +21,12 @@ var (
 	ErrLastAdmin = errors.New("cannot demote or deactivate the last active admin")
 	// ErrSelfDeactivate prevents an administrator from deactivating their own account.
 	ErrSelfDeactivate = errors.New("cannot deactivate your own account")
+	// ErrInsufficientStock indicates a stock mutation or void would drive inventory negative.
+	ErrInsufficientStock = errors.New("insufficient stock")
+	// ErrAlreadyVoided indicates the target stock movement was already voided.
+	ErrAlreadyVoided = errors.New("stock movement already voided")
+	// ErrCannotVoid indicates a compensating VOID movement cannot itself be voided.
+	ErrCannotVoid = errors.New("cannot void a compensating VOID movement")
 )
 
 func isDuplicateKeyError(err error) bool {

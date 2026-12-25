@@ -6,6 +6,7 @@ import (
 	"errors"
 	"fmt"
 	"log/slog"
+	"math"
 	"strconv"
 	"strings"
 
@@ -168,6 +169,18 @@ func (s *ProductService) ListProducts(ctx context.Context, actor Actor, filter P
 	}, nil
 }
 
+// ListAllProductsSummary returns lightweight SKU/name records for dropdown filters.
+func (s *ProductService) ListAllProductsSummary(ctx context.Context, actor Actor) ([]store.ListAllProductsSummaryRow, error) {
+	if err := RequireRole(actor, store.UsersRoleADMIN, store.UsersRoleSTAFF, store.UsersRoleVIEWER); err != nil {
+		return nil, err
+	}
+	items, err := s.queries.ListAllProductsSummary(ctx)
+	if err != nil {
+		return nil, fmt.Errorf("list all products summary: %w", err)
+	}
+	return items, nil
+}
+
 // CreateProduct validates input, checks supplier/location FKs, and creates a product with 0 stock.
 func (s *ProductService) CreateProduct(ctx context.Context, actor Actor, input CreateProductInput) (store.GetProductByIDRow, error) {
 	if err := RequireRole(actor, store.UsersRoleADMIN, store.UsersRoleSTAFF); err != nil {
@@ -325,6 +338,10 @@ func normalizePagination(page, pageSize, defaultSize, maxSize int32) (limit, off
 	}
 	if page <= 0 {
 		page = 1
+	}
+	maxPage := int32(math.MaxInt32 / pageSize)
+	if page > maxPage {
+		page = maxPage
 	}
 	offset = (page - 1) * pageSize
 	return pageSize, offset, page
