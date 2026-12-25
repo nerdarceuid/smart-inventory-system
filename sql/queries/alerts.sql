@@ -78,3 +78,15 @@ WHERE id = ?
 SELECT COUNT(*)
 FROM alerts
 WHERE status = 'OPEN';
+
+-- name: CountAlerts :one
+SELECT COUNT(*)
+FROM alerts a
+WHERE (sqlc.narg('status') IS NULL OR a.status = sqlc.narg('status'));
+
+-- name: GetAlertCountsByStatus :one
+SELECT
+    CAST(COALESCE(SUM(CASE WHEN status = 'OPEN' THEN 1 ELSE 0 END), 0) AS SIGNED) AS open_count,
+    CAST(COALESCE(SUM(CASE WHEN status = 'ACKNOWLEDGED' THEN 1 ELSE 0 END), 0) AS SIGNED) AS acknowledged_count,
+    CAST(COALESCE(SUM(CASE WHEN status = 'RESOLVED' THEN 1 ELSE 0 END), 0) AS SIGNED) AS resolved_count
+FROM alerts;

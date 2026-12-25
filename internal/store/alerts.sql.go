@@ -22,6 +22,23 @@ func (q *Queries) AcknowledgeAlert(ctx context.Context, id int64) (sql.Result, e
 	return q.db.ExecContext(ctx, acknowledgeAlert, id)
 }
 
+const countAlerts = `-- name: CountAlerts :one
+SELECT COUNT(*)
+FROM alerts a
+WHERE (? IS NULL OR a.status = ?)
+`
+
+type CountAlertsParams struct {
+	Status NullAlertsStatus `json:"status"`
+}
+
+func (q *Queries) CountAlerts(ctx context.Context, arg CountAlertsParams) (int64, error) {
+	row := q.db.QueryRowContext(ctx, countAlerts, arg.Status, arg.Status)
+	var count int64
+	err := row.Scan(&count)
+	return count, err
+}
+
 const countOpenAlerts = `-- name: CountOpenAlerts :one
 SELECT COUNT(*)
 FROM alerts
@@ -141,6 +158,27 @@ func (q *Queries) GetAlertByID(ctx context.Context, id int64) (GetAlertByIDRow, 
 		&i.CreatedAt,
 		&i.ResolvedAt,
 	)
+	return i, err
+}
+
+const getAlertCountsByStatus = `-- name: GetAlertCountsByStatus :one
+SELECT
+    CAST(COALESCE(SUM(CASE WHEN status = 'OPEN' THEN 1 ELSE 0 END), 0) AS SIGNED) AS open_count,
+    CAST(COALESCE(SUM(CASE WHEN status = 'ACKNOWLEDGED' THEN 1 ELSE 0 END), 0) AS SIGNED) AS acknowledged_count,
+    CAST(COALESCE(SUM(CASE WHEN status = 'RESOLVED' THEN 1 ELSE 0 END), 0) AS SIGNED) AS resolved_count
+FROM alerts
+`
+
+type GetAlertCountsByStatusRow struct {
+	OpenCount         int64 `json:"open_count"`
+	AcknowledgedCount int64 `json:"acknowledged_count"`
+	ResolvedCount     int64 `json:"resolved_count"`
+}
+
+func (q *Queries) GetAlertCountsByStatus(ctx context.Context) (GetAlertCountsByStatusRow, error) {
+	row := q.db.QueryRowContext(ctx, getAlertCountsByStatus)
+	var i GetAlertCountsByStatusRow
+	err := row.Scan(&i.OpenCount, &i.AcknowledgedCount, &i.ResolvedCount)
 	return i, err
 }
 

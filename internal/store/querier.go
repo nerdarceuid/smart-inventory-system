@@ -13,6 +13,7 @@ import (
 type Querier interface {
 	AcknowledgeAlert(ctx context.Context, id int64) (sql.Result, error)
 	CountActiveAdmins(ctx context.Context) (int64, error)
+	CountAlerts(ctx context.Context, arg CountAlertsParams) (int64, error)
 	CountLocations(ctx context.Context) (int64, error)
 	CountOpenAlerts(ctx context.Context) (int64, error)
 	CountProducts(ctx context.Context, arg CountProductsParams) (int64, error)
@@ -26,6 +27,7 @@ type Querier interface {
 	CreateUser(ctx context.Context, arg CreateUserParams) (sql.Result, error)
 	GetActiveAlertByProductAndType(ctx context.Context, arg GetActiveAlertByProductAndTypeParams) (Alert, error)
 	GetAlertByID(ctx context.Context, id int64) (GetAlertByIDRow, error)
+	GetAlertCountsByStatus(ctx context.Context) (GetAlertCountsByStatusRow, error)
 	GetInventoryValuation(ctx context.Context) (GetInventoryValuationRow, error)
 	GetLocationByCode(ctx context.Context, code string) (Location, error)
 	GetLocationByID(ctx context.Context, id int64) (Location, error)
