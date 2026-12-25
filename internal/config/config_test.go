@@ -54,3 +54,23 @@ func TestValidateProductionGuards(t *testing.T) {
 		t.Fatalf("expected valid production config, got error: %v", err)
 	}
 }
+
+func TestWorkerAndAlertConfigValidation(t *testing.T) {
+	t.Setenv("ALERT_EMAIL_TO", " ops@warehouse.local , manager@warehouse.local , ")
+	cfg, err := Load()
+	if err != nil {
+		t.Fatalf("unexpected error loading alert config: %v", err)
+	}
+	recipients := cfg.AlertEmailRecipients()
+	if len(recipients) != 2 || recipients[0] != "ops@warehouse.local" || recipients[1] != "manager@warehouse.local" {
+		t.Fatalf("unexpected AlertEmailRecipients: %+v", recipients)
+	}
+	if cfg.ForecastCronSpec != "0 2 * * *" || cfg.ForecastWindowDays != 30 || cfg.AlertNotifyMaxAge != 12*time.Hour {
+		t.Fatalf("unexpected worker defaults: %+v", cfg)
+	}
+
+	t.Setenv("ALERT_WEBHOOK_URL", "ftp://invalid.local/hook")
+	if _, err := Load(); err == nil {
+		t.Fatal("expected error for non-http ALERT_WEBHOOK_URL")
+	}
+}

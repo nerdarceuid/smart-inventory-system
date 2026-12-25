@@ -2,6 +2,7 @@ package config
 
 import (
 	"fmt"
+	"net/url"
 	"strings"
 	"time"
 
@@ -30,6 +31,23 @@ type Config struct {
 	SessionIdleTTL time.Duration `env:"SESSION_IDLE_TTL" envDefault:"45m"`
 	SessionMaxTTL  time.Duration `env:"SESSION_MAX_TTL" envDefault:"168h"`
 	CSRFAuthKey    string        `env:"CSRF_AUTH_KEY" envDefault:"dev-only-32-byte-csrf-key-change-me"`
+
+	AppBaseURL          string        `env:"APP_BASE_URL" envDefault:"http://127.0.0.1:8080"`
+	WorkerConcurrency   int           `env:"WORKER_CONCURRENCY" envDefault:"10"`
+	ForecastCronSpec    string        `env:"FORECAST_CRON_SPEC" envDefault:"0 2 * * *"`
+	ForecastWindowDays  int           `env:"FORECAST_WINDOW_DAYS" envDefault:"30"`
+	DeadStockWindowDays int           `env:"DEAD_STOCK_WINDOW_DAYS" envDefault:"90"`
+	AlertNotifyMaxAge   time.Duration `env:"ALERT_NOTIFY_MAX_AGE" envDefault:"12h"`
+	ExportRetentionTTL  time.Duration `env:"EXPORT_RETENTION_TTL" envDefault:"1h"`
+
+	AlertSMTPHost      string `env:"ALERT_SMTP_HOST" envDefault:""`
+	AlertSMTPPort      int    `env:"ALERT_SMTP_PORT" envDefault:"587"`
+	AlertSMTPUsername  string `env:"ALERT_SMTP_USERNAME" envDefault:""`
+	AlertSMTPPassword  string `env:"ALERT_SMTP_PASSWORD" envDefault:""`
+	AlertEmailFrom     string `env:"ALERT_EMAIL_FROM" envDefault:""`
+	AlertEmailTo       string `env:"ALERT_EMAIL_TO" envDefault:""`
+	AlertWebhookURL    string `env:"ALERT_WEBHOOK_URL" envDefault:""`
+	AlertWebhookSecret string `env:"ALERT_WEBHOOK_SECRET" envDefault:""`
 }
 
 // Load parses configuration from environment variables and validates invariants.
@@ -64,6 +82,27 @@ func (c Config) Validate() error {
 	if len(c.CSRFAuthKey) < 32 {
 		return fmt.Errorf("CSRF_AUTH_KEY must be at least 32 bytes")
 	}
+	if err := validateHTTPURL("APP_BASE_URL", c.AppBaseURL, false); err != nil {
+		return err
+	}
+	if c.WorkerConcurrency <= 0 {
+		return fmt.Errorf("WORKER_CONCURRENCY must be positive")
+	}
+	if strings.TrimSpace(c.ForecastCronSpec) == "" {
+		return fmt.Errorf("FORECAST_CRON_SPEC must not be empty")
+	}
+	if c.ForecastWindowDays <= 0 || c.DeadStockWindowDays <= 0 {
+		return fmt.Errorf("forecast and dead-stock windows must be positive")
+	}
+	if c.AlertNotifyMaxAge <= 0 || c.ExportRetentionTTL <= 0 {
+		return fmt.Errorf("worker deadlines and retention TTLs must be positive")
+	}
+	if strings.TrimSpace(c.AlertSMTPHost) != "" && (c.AlertSMTPPort <= 0 || c.AlertSMTPPort > 65535) {
+		return fmt.Errorf("ALERT_SMTP_PORT must be between 1 and 65535 when ALERT_SMTP_HOST is set")
+	}
+	if err := validateHTTPURL("ALERT_WEBHOOK_URL", c.AlertWebhookURL, true); err != nil {
+		return err
+	}
 	if !c.IsDev() {
 		if !c.CookieSecure {
 			return fmt.Errorf("COOKIE_SECURE must be true outside development")
@@ -96,4 +135,34 @@ func (c Config) MySQLDSN() string {
 	mc.ReadTimeout = 10 * time.Second
 	mc.WriteTimeout = 10 * time.Second
 	return mc.FormatDSN()
+}
+
+// AlertEmailRecipients returns parsed non-empty email recipients from ALERT_EMAIL_TO.
+func (c Config) AlertEmailRecipients() []string {
+	if strings.TrimSpace(c.AlertEmailTo) == "" {
+		return nil
+	}
+	parts := strings.Split(c.AlertEmailTo, ",")
+	recipients := make([]string, 0, len(parts))
+	for _, part := range parts {
+		if addr := strings.TrimSpace(part); addr != "" {
+			recipients = append(recipients, addr)
+		}
+	}
+	return recipients
+}
+
+func validateHTTPURL(name, raw string, optional bool) error {
+	trimmed := strings.TrimSpace(raw)
+	if trimmed == "" {
+		if optional {
+			return nil
+		}
+		return fmt.Errorf("%s must not be empty", name)
+	}
+	parsed, err := url.Parse(trimmed)
+	if err != nil || (parsed.Scheme != "http" && parsed.Scheme != "https") || parsed.Host == "" {
+		return fmt.Errorf("%s must be a valid http or https URL", name)
+	}
+	return nil
 }
