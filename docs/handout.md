@@ -1,8 +1,8 @@
 # Project Handout — Smart Inventory System
 
 **Last Updated:** 2026-12-25  
-**Current Branch:** `main` (Phases 1–5 implemented)  
-**Next Up:** **Phase 6 — Real-Time Synchronization (Valkey Pub/Sub + HTMX SSE)**
+**Current Branch:** `main` (Phases 1–6 implemented)  
+**Next Up:** **Phase 7 — Smart Forecasting, Automated Alerts & Background Exports (Asynq)**
 
 ---
 
@@ -60,6 +60,16 @@
   * Built [ledger.templ](file:///home/rhovic/Documents/smart-inventory/internal/view/pages/ledger.templ) / [ledger_table.templ](file:///home/rhovic/Documents/smart-inventory/internal/view/partials/ledger_table.templ) (red-highlighted voided rows + linked `Reverses #ID` entries + Admin void modal) and the **Adjust Stock** modal on `/products`.
 * **Security & Bug Fixes:** Added `http.MaxBytesReader` (1 MiB) on state-changing requests, `Cache-Control: no-store` on authenticated routes, `SessionMaxTTL` cookie lifetime alignment with Valkey sliding TTL, pagination `int32` overflow clamping, and `400`/`404` HTMX OOB toast handling.
 
+### Phase 6: Real-Time Synchronization (Valkey Pub/Sub + HTMX SSE) (`Completed`)
+* **Valkey Pub/Sub Event Bus & SSE Broker ([internal/service/event_bus.go](file:///home/rhovic/Documents/smart-inventory/internal/service/event_bus.go)):**
+  * Single Valkey Pub/Sub subscription (`inventory:updates`, `inventory:alerts`) with reconnect backoff fanning out to bounded per-client subscriber channels (non-blocking drops for slow clients and clean shutdown on `SIGINT`/`SIGTERM`).
+  * Post-commit event publishing attached to [product_service.go](file:///home/rhovic/Documents/smart-inventory/internal/service/product_service.go) and [stock_service.go](file:///home/rhovic/Documents/smart-inventory/internal/service/stock_service.go).
+* **Authenticated `/events` SSE Endpoint ([internal/handler/events.go](file:///home/rhovic/Documents/smart-inventory/internal/handler/events.go)):**
+  * Clears `http.Server.WriteTimeout` via `http.NewResponseController`, streams `alert-badge`, role-scoped `product-row-<id>` (`partials.ProductRow`), `products-list-updated`, and `ledger-updated` events with valid multi-line SSE framing and 25s heartbeats.
+  * Periodically verifies session validity via non-touching `VerifySessionActive` ([auth_service.go](file:///home/rhovic/Documents/smart-inventory/internal/service/auth_service.go), [session.go](file:///home/rhovic/Documents/smart-inventory/internal/service/session.go)) so revoked users disconnect promptly without extending idle TTL.
+* **Sharp-Cornered Live SSE UI:**
+  * Wired `hx-ext="sse" sse-connect="/events"` in [base.templ](file:///home/rhovic/Documents/smart-inventory/internal/view/layouts/base.templ) with sharp-cornered [alert_badge.templ](file:///home/rhovic/Documents/smart-inventory/internal/view/partials/alert_badge.templ), live `ProductRow` swaps in [products_table.templ](file:///home/rhovic/Documents/smart-inventory/internal/view/partials/products_table.templ), and `sse:ledger-updated` / `sse:products-list-updated` triggers.
+
 ---
 
 ## 2. Local Development Quickstart
@@ -90,6 +100,5 @@ templ generate && sqlc generate && go test -race -count=1 ./... && golangci-lint
 
 ## 3. Remaining Phases (Where to Resume)
 
-* **Phase 6 (Next):** Real-Time Synchronization (Valkey Pub/Sub + authenticated `/events` SSE broker + `htmx-ext-sse` live row/badge updates).
-* **Phase 7:** Smart Forecasting, Automated Alerts & Background Exports (`cmd/worker`, Asynq nightly burn-rate cron, `OPEN` alert deduplication, outage-safe task deadlines, CSV/PDF exports).
+* **Phase 7 (Next):** Smart Forecasting, Automated Alerts & Background Exports (`cmd/worker`, Asynq nightly burn-rate cron, `OPEN` alert deduplication, outage-safe task deadlines, CSV/PDF exports).
 * **Phase 8:** Dashboard KPIs, Barcode Scanner UX & Production Hardening (KPI cards, alert acknowledge/resolve, keyboard-first scanner flow, strict CSP `default-src 'self'`, `Caddyfile` with `tls internal`, `govulncheck ./...`).
