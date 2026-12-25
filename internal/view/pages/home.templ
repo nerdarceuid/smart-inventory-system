@@ -1,15 +1,328 @@
 package pages
 
-import "github.com/nerdarceuid/smart-inventory-system/internal/view/partials"
+import (
+	"fmt"
+	"net/url"
 
-templ Home(status partials.SystemStatus) {
-	<section class="space-y-6">
-		<div>
-			<h1 class="text-2xl font-bold tracking-tight text-slate-900">Warehouse Overview</h1>
-			<p class="text-sm text-slate-600 mt-1">
-				Monitor system status and jump to Inventory, Suppliers, or Locations.
-			</p>
+	"github.com/nerdarceuid/smart-inventory-system/internal/service"
+	"github.com/nerdarceuid/smart-inventory-system/internal/view/partials"
+)
+
+func formatBurnDays(days *float64) string {
+	if days == nil {
+		return "—"
+	}
+	return fmt.Sprintf("%.1fd", *days)
+}
+
+templ Home(overview service.DashboardOverview, status partials.SystemStatus, canManageAlerts bool) {
+	<section
+		class="space-y-6"
+		hx-get="/"
+		hx-target="#main-content"
+		hx-swap="innerHTML"
+		hx-trigger="alertsChanged from:body, sse:alerts-updated, sse:ledger-updated"
+	>
+		<div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+			<div>
+				<h1 class="text-2xl font-bold tracking-tight text-slate-900">Warehouse Overview</h1>
+				<p class="text-sm text-slate-600 mt-1">
+					Real-time valuation, 30-day burn-rate watchlist, active replenishment alerts, and recent ledger activity.
+				</p>
+			</div>
+			<div class="flex flex-wrap items-center gap-2">
+				<a
+					href="/products"
+					hx-get="/products"
+					hx-target="#main-content"
+					hx-push-url="true"
+					class="inline-flex items-center gap-2 px-3.5 py-2 bg-orange-500 text-sm font-semibold text-white hover:bg-orange-600 transition-colors"
+				>
+					<svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+						<path d="M3 5v14"></path>
+						<path d="M8 5v14"></path>
+						<path d="M12 5v14"></path>
+						<path d="M17 5v14"></path>
+						<path d="M21 5v14"></path>
+					</svg>
+					<span>Scanner &amp; Inventory</span>
+				</a>
+				<a
+					href="/ledger"
+					hx-get="/ledger"
+					hx-target="#main-content"
+					hx-push-url="true"
+					class="px-3.5 py-2 border border-slate-300 bg-white text-sm font-semibold text-slate-800 hover:bg-slate-50 transition-colors"
+				>
+					Audit Ledger
+				</a>
+			</div>
 		</div>
+
+		<!-- Executive KPI Cards -->
+		<div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+			<div class="bg-white border border-slate-200 p-4 space-y-1">
+				<div class="text-xs font-semibold uppercase tracking-wider text-slate-500">Catalog &amp; On-Hand Units</div>
+				<div class="text-2xl font-mono font-bold text-slate-900">
+					{ fmt.Sprintf("%d", overview.KPIs.TotalUnits) }
+					<span class="text-xs font-sans font-medium text-slate-500">units</span>
+				</div>
+				<div class="text-xs text-slate-600">
+					Across <span class="font-mono font-semibold text-slate-900">{ fmt.Sprintf("%d", overview.KPIs.TotalSKUs) }</span> active SKU(s)
+				</div>
+			</div>
+
+			<div class="bg-white border border-slate-200 p-4 space-y-1">
+				<div class="text-xs font-semibold uppercase tracking-wider text-slate-500">Inventory Cost Value</div>
+				<div class="text-2xl font-mono font-bold text-slate-900">
+					{ "$" + overview.KPIs.TotalCostValue }
+				</div>
+				<div class="text-xs text-slate-600">
+					30-day outbound: <span class="font-mono font-semibold text-slate-900">{ fmt.Sprintf("%d", overview.KPIs.OutboundUnits30d) }</span> units
+				</div>
+			</div>
+
+			<a
+				href="/products?low_stock=true"
+				hx-get="/products?low_stock=true"
+				hx-target="#main-content"
+				hx-push-url="true"
+				class="bg-white border border-amber-200 hover:border-amber-400 p-4 space-y-1 transition-colors block"
+			>
+				<div class="text-xs font-semibold uppercase tracking-wider text-amber-800">Low-Stock SKUs</div>
+				<div class="text-2xl font-mono font-bold text-slate-900">
+					{ fmt.Sprintf("%d", overview.KPIs.LowStockSKUs) }
+				</div>
+				<div class="text-xs text-amber-800 font-medium">
+					At or below reorder point →
+				</div>
+			</a>
+
+			<a
+				href="/alerts?status=OPEN"
+				hx-get="/alerts?status=OPEN"
+				hx-target="#main-content"
+				hx-push-url="true"
+				class="bg-white border border-orange-200 hover:border-orange-400 p-4 space-y-1 transition-colors block"
+			>
+				<div class="text-xs font-semibold uppercase tracking-wider text-orange-700">Open Alerts</div>
+				<div class="text-2xl font-mono font-bold text-slate-900">
+					{ fmt.Sprintf("%d", overview.KPIs.OpenAlerts) }
+				</div>
+				<div class="text-xs text-slate-600">
+					<span class="font-mono font-semibold text-slate-900">{ fmt.Sprintf("%d", overview.KPIs.AcknowledgedAlerts) }</span> acknowledged in progress →
+				</div>
+			</a>
+		</div>
+
+		<!-- Operational Panels: Active Alerts & 30-Day Burn-Rate Watchlist -->
+		<div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+			<!-- Active Open Alerts -->
+			<div class="bg-white border border-slate-200 flex flex-col">
+				<div class="px-4 py-3 border-b border-slate-200 bg-slate-50 flex items-center justify-between">
+					<h2 class="text-xs font-semibold uppercase tracking-wider text-slate-700">Active Open Alerts</h2>
+					<a
+						href="/alerts"
+						hx-get="/alerts"
+						hx-target="#main-content"
+						hx-push-url="true"
+						class="text-xs font-semibold text-orange-700 hover:underline"
+					>
+						View All Alerts →
+					</a>
+				</div>
+				<div class="divide-y divide-slate-200 flex-1">
+					if len(overview.OpenAlerts) == 0 {
+						<div class="px-4 py-8 text-center text-xs text-slate-500">
+							No open alerts right now. All thresholds are clear.
+						</div>
+					}
+					for _, a := range overview.OpenAlerts {
+						<div class="px-4 py-3 flex items-start justify-between gap-3">
+							<div class="space-y-1 min-w-0">
+								<div class="flex flex-wrap items-center gap-2">
+									<span class="px-1.5 py-0.5 border border-orange-300 bg-orange-50 text-orange-800 font-mono text-[10px] font-semibold">
+										{ string(a.AlertType) }
+									</span>
+									<a
+										href={ templ.SafeURL("/products?search=" + url.QueryEscape(a.ProductSku)) }
+										hx-get={ "/products?search=" + url.QueryEscape(a.ProductSku) }
+										hx-target="#main-content"
+										hx-push-url="true"
+										class="font-mono text-xs font-bold text-slate-900 hover:text-orange-700"
+									>
+										{ a.ProductSku }
+									</a>
+									<span class="text-xs text-slate-600 truncate">{ a.ProductName }</span>
+								</div>
+								<p class="text-xs text-slate-600">{ a.Message }</p>
+							</div>
+							if canManageAlerts {
+								<div class="flex items-center gap-1.5 shrink-0">
+									<button
+										type="button"
+										hx-post={ fmt.Sprintf("/alerts/%d/acknowledge", a.ID) }
+										hx-swap="none"
+										hx-confirm={ fmt.Sprintf("Acknowledge alert #%d for %s?", a.ID, a.ProductSku) }
+										data-confirm-title="Acknowledge Alert"
+										data-confirm-label="Acknowledge"
+										data-confirm-tone="primary"
+										class="px-2 py-1 border border-amber-300 bg-amber-50 text-[11px] font-semibold text-amber-800 hover:bg-amber-100 cursor-pointer"
+									>
+										Ack
+									</button>
+									<button
+										type="button"
+										hx-post={ fmt.Sprintf("/alerts/%d/resolve", a.ID) }
+										hx-swap="none"
+										hx-confirm={ fmt.Sprintf("Resolve alert #%d for %s?", a.ID, a.ProductSku) }
+										data-confirm-title="Resolve Alert"
+										data-confirm-label="Resolve"
+										data-confirm-tone="primary"
+										class="px-2 py-1 border border-emerald-300 bg-emerald-50 text-[11px] font-semibold text-emerald-800 hover:bg-emerald-100 cursor-pointer"
+									>
+										Resolve
+									</button>
+								</div>
+							}
+						</div>
+					}
+				</div>
+			</div>
+
+			<!-- 30-Day Burn-Rate Watchlist -->
+			<div class="bg-white border border-slate-200 flex flex-col">
+				<div class="px-4 py-3 border-b border-slate-200 bg-slate-50 flex items-center justify-between">
+					<h2 class="text-xs font-semibold uppercase tracking-wider text-slate-700">Replenishment &amp; Burn-Rate Watchlist</h2>
+					<a
+						href="/products?sort=qty_asc"
+						hx-get="/products?sort=qty_asc"
+						hx-target="#main-content"
+						hx-push-url="true"
+						class="text-xs font-semibold text-orange-700 hover:underline"
+					>
+						Full Catalog →
+					</a>
+				</div>
+				<div class="overflow-x-auto flex-1">
+					<table class="min-w-full divide-y divide-slate-200 text-xs">
+						<thead class="bg-white text-[11px] font-semibold uppercase tracking-wider text-slate-500">
+							<tr>
+								<th scope="col" class="px-4 py-2.5 text-left">SKU</th>
+								<th scope="col" class="px-4 py-2.5 text-right">Qty / Reorder</th>
+								<th scope="col" class="px-4 py-2.5 text-right">30d Burn</th>
+								<th scope="col" class="px-4 py-2.5 text-right">Est. Stockout</th>
+							</tr>
+						</thead>
+						<tbody class="divide-y divide-slate-200">
+							if len(overview.AtRiskSKUs) == 0 {
+								<tr>
+									<td colspan="4" class="px-4 py-8 text-center text-xs text-slate-500">
+										No SKUs are currently below reorder point or projected to stock out within lead time.
+									</td>
+								</tr>
+							}
+							for _, item := range overview.AtRiskSKUs {
+								<tr class="hover:bg-slate-50/70">
+									<td class="px-4 py-2.5">
+										<a
+											href={ templ.SafeURL("/products?search=" + url.QueryEscape(item.SKU)) }
+											hx-get={ "/products?search=" + url.QueryEscape(item.SKU) }
+											hx-target="#main-content"
+											hx-push-url="true"
+											class="font-mono font-bold text-slate-900 hover:text-orange-700"
+										>
+											{ item.SKU }
+										</a>
+										<div class="text-slate-600 truncate max-w-[180px]">{ item.Name }</div>
+									</td>
+									<td class="px-4 py-2.5 text-right font-mono whitespace-nowrap">
+										<span class="font-bold text-rose-700">{ fmt.Sprintf("%d", item.CurrentQty) }</span>
+										<span class="text-slate-500"> / { fmt.Sprintf("%d", item.ReorderPoint) }</span>
+									</td>
+									<td class="px-4 py-2.5 text-right font-mono text-slate-700 whitespace-nowrap">
+										{ fmt.Sprintf("%.1f/d", item.DailyBurnRate) }
+									</td>
+									<td class="px-4 py-2.5 text-right font-mono font-semibold text-orange-700 whitespace-nowrap">
+										{ formatBurnDays(item.DaysUntilStockout) }
+										<span class="text-[10px] font-normal text-slate-500">({ fmt.Sprintf("%dd lead", item.LeadTimeDays) })</span>
+									</td>
+								</tr>
+							}
+						</tbody>
+					</table>
+				</div>
+			</div>
+		</div>
+
+		<!-- Recent Audit Ledger Activity -->
+		<div class="bg-white border border-slate-200 overflow-hidden">
+			<div class="px-4 py-3 border-b border-slate-200 bg-slate-50 flex items-center justify-between">
+				<h2 class="text-xs font-semibold uppercase tracking-wider text-slate-700">Recent Stock Movements</h2>
+				<a
+					href="/ledger"
+					hx-get="/ledger"
+					hx-target="#main-content"
+					hx-push-url="true"
+					class="text-xs font-semibold text-orange-700 hover:underline"
+				>
+					Open Full Ledger →
+				</a>
+			</div>
+			<div class="overflow-x-auto">
+				<table class="min-w-full divide-y divide-slate-200 text-xs">
+					<thead class="bg-white text-[11px] font-semibold uppercase tracking-wider text-slate-500">
+						<tr>
+							<th scope="col" class="px-4 py-2.5 text-left">Time (UTC)</th>
+							<th scope="col" class="px-4 py-2.5 text-left">SKU</th>
+							<th scope="col" class="px-4 py-2.5 text-left">Type</th>
+							<th scope="col" class="px-4 py-2.5 text-right">Delta</th>
+							<th scope="col" class="px-4 py-2.5 text-right">Balance</th>
+							<th scope="col" class="px-4 py-2.5 text-left">Reason</th>
+						</tr>
+					</thead>
+					<tbody class="divide-y divide-slate-200">
+						if len(overview.RecentMovements) == 0 {
+							<tr>
+								<td colspan="6" class="px-4 py-6 text-center text-xs text-slate-500">
+									No stock movements recorded yet.
+								</td>
+							</tr>
+						}
+						for _, m := range overview.RecentMovements {
+							<tr class={ templ.KV("bg-rose-50/70", m.IsVoided) }>
+								<td class="px-4 py-2.5 font-mono text-slate-500 whitespace-nowrap">
+									{ m.CreatedAt.UTC().Format("2006-01-02 15:04") }
+								</td>
+								<td class="px-4 py-2.5 font-mono font-semibold text-slate-900 whitespace-nowrap">
+									{ m.ProductSku }
+								</td>
+								<td class="px-4 py-2.5 font-mono whitespace-nowrap">
+									{ string(m.MovementType) }
+									if m.IsVoided {
+										<span class="ml-1 text-[10px] font-bold text-rose-700">[VOIDED]</span>
+									}
+								</td>
+								<td class="px-4 py-2.5 text-right font-mono font-bold whitespace-nowrap">
+									if m.QuantityDelta > 0 {
+										<span class="text-emerald-700">{ fmt.Sprintf("+%d", m.QuantityDelta) }</span>
+									} else {
+										<span class="text-rose-700">{ fmt.Sprintf("%d", m.QuantityDelta) }</span>
+									}
+								</td>
+								<td class="px-4 py-2.5 text-right font-mono font-semibold text-slate-900 whitespace-nowrap">
+									{ fmt.Sprintf("%d", m.BalanceAfter) }
+								</td>
+								<td class="px-4 py-2.5 text-slate-600 truncate max-w-xs">
+									{ m.Reason }
+								</td>
+							</tr>
+						}
+					</tbody>
+				</table>
+			</div>
+		</div>
+
 		@partials.StatusCard(status)
 	</section>
 }

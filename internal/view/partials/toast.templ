@@ -18,8 +18,7 @@ templ InlineError(message string) {
 templ ToastOOB(kind string, message string) {
 	<div id="toast-container" hx-swap-oob="beforeend">
 		<div
-			x-data="{ show: true }"
-			x-init="setTimeout(() => show = false, 4500)"
+			x-data="toastItem"
 			x-show="show"
 			x-transition
 			role="status"
@@ -27,7 +26,7 @@ templ ToastOOB(kind string, message string) {
 		>
 			<div class="flex items-start justify-between gap-3">
 				<span class="text-sm font-medium">{ message }</span>
-				<button type="button" @click="show = false" class="text-xs opacity-70 hover:opacity-100 cursor-pointer" aria-label="Dismiss">
+				<button type="button" @click="dismiss" class="text-xs opacity-70 hover:opacity-100 cursor-pointer" aria-label="Dismiss">
 					✕
 				</button>
 			</div>

@@ -39,46 +39,40 @@ templ Login(csrfToken string, email string, errMsg string) {
 		<head>
 			<meta charset="UTF-8"/>
 			<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
-			<meta name="htmx-config" content='{"responseHandling":[{"code":"204","swap":false},{"code":"[23]..","swap":true},{"code":"401","swap":true},{"code":"403","swap":true},{"code":"422","swap":true},{"code":"429","swap":true},{"code":"[45]..","swap":false,"error":true}]}'/>
+			<meta name="htmx-config" content='{"allowEval":false,"allowScriptTags":false,"includeIndicatorStyles":false,"responseHandling":[{"code":"204","swap":false},{"code":"[23]..","swap":true},{"code":"401","swap":true},{"code":"403","swap":true},{"code":"422","swap":true},{"code":"429","swap":true},{"code":"[45]..","swap":false,"error":true}]}'/>
 			<title>Sign In — Smart Inventory</title>
 			<link rel="stylesheet" href="/static/css/app.css"/>
 			<script src="/static/vendor/htmx.min.js" defer></script>
+			<script src="/static/js/ui.js" defer></script>
 			<script src="/static/vendor/alpine.min.js" defer></script>
 		</head>
 		<body class="relative min-h-full bg-white flex items-center justify-center px-4 py-12 font-sans overflow-hidden" hx-headers={ loginCSRFHeader(csrfToken) }>
-			<!-- Animated Orange 3D & 2D Boxes Background -->
+			<!-- Animated Orange 3D & 2D Boxes Background (zero inline style attributes for strict CSP) -->
 			<div class="fixed inset-0 pointer-events-none overflow-hidden z-0" aria-hidden="true">
-				<!-- Top-left 3D box -->
-				<div class="absolute top-[8%] left-[8%] sm:left-[12%] text-orange-500 animate-box-pop" style="animation-delay: 0s;">
+				<div class="absolute top-[8%] left-[8%] sm:left-[12%] text-orange-500 animate-box-pop anim-delay-0">
 					@box3DSVG("w-20 h-20 sm:w-24 sm:h-24")
 				</div>
-				<!-- Top-center 2D box -->
-				<div class="absolute top-[7%] left-1/2 -translate-x-1/2 text-orange-400 animate-box-pop" style="animation-delay: 3.0s;">
-					@box2DSVG("w-16 h-16 sm:w-20 sm:h-20")
+				<div class="absolute top-[7%] left-1/2 -translate-x-1/2 text-orange-400 animate-box-pop anim-delay-3000">
+					@box2DSVG("w-16 h-16 sm:w-20 sm:w-20")
 				</div>
-				<!-- Top-right 3D box -->
-				<div class="absolute top-[10%] right-[8%] sm:right-[14%] text-orange-500 animate-box-pop" style="animation-delay: 1.5s;">
-					@box3DSVG("w-20 h-20 sm:w-28 sm:h-28")
+				<div class="absolute top-[10%] right-[8%] sm:right-[14%] text-orange-500 animate-box-pop anim-delay-1500">
+					@box3DSVG("w-20 h-20 sm:w-28 sm:w-28")
 				</div>
-				<!-- Middle-left 3D box -->
-				<div class="hidden sm:block absolute top-[46%] left-[12%] text-orange-400 animate-box-pop" style="animation-delay: 6.0s;">
+				<div class="hidden sm:block absolute top-[46%] left-[12%] text-orange-400 animate-box-pop anim-delay-6000">
 					@box3DSVG("w-20 h-20")
 				</div>
-				<!-- Middle-right 3D box -->
-				<div class="hidden sm:block absolute top-[42%] right-[10%] text-orange-500 animate-box-pop" style="animation-delay: 4.5s;">
+				<div class="hidden sm:block absolute top-[42%] right-[10%] text-orange-500 animate-box-pop anim-delay-4500">
 					@box3DSVG("w-24 h-24")
 				</div>
-				<!-- Bottom-center 2D box -->
-				<div class="absolute bottom-[8%] left-1/2 -translate-x-1/2 text-orange-500 animate-box-pop" style="animation-delay: 7.5s;">
-					@box2DSVG("w-16 h-16 sm:w-20 sm:h-20")
+				<div class="absolute bottom-[8%] left-1/2 -translate-x-1/2 text-orange-500 animate-box-pop anim-delay-7500">
+					@box2DSVG("w-16 h-16 sm:w-20 sm:w-20")
 				</div>
-				<!-- Bottom-right 3D box -->
-				<div class="absolute bottom-[10%] right-[10%] sm:right-[16%] text-orange-400 animate-box-pop" style="animation-delay: 9.0s;">
+				<div class="absolute bottom-[10%] right-[10%] sm:right-[16%] text-orange-400 animate-box-pop anim-delay-9000">
 					@box3DSVG("w-20 h-20 sm:w-24 sm:h-24")
 				</div>
 			</div>
 
-			<!-- Centered Login Card (No Logo) -->
+			<!-- Centered Login Card -->
 			<div class="relative z-10 w-full max-w-md bg-white rounded-xl shadow-lg shadow-orange-500/10 border border-orange-200/80 p-7 space-y-6">
 				<div>
 					<h1 class="text-xl font-bold tracking-tight text-slate-900">Smart Inventory System</h1>

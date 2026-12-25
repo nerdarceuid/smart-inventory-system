@@ -83,7 +83,7 @@ templ ProductRow(p store.ListProductsRow, canEdit bool) {
 						data-sku={ p.Sku }
 						data-name={ p.Name }
 						data-current-qty={ fmt.Sprintf("%d", p.CurrentQty) }
-						@click="openStockFromDataset($el.dataset)"
+						@click="openStockFromDataset"
 						class="px-2.5 py-1 text-xs font-medium bg-orange-50 text-orange-700 border border-orange-200 hover:bg-orange-100 transition-colors cursor-pointer"
 					>
 						Adjust Stock
@@ -100,7 +100,7 @@ templ ProductRow(p store.ListProductsRow, canEdit bool) {
 						data-lead-time-days={ fmt.Sprintf("%d", p.LeadTimeDays) }
 						data-unit-cost={ p.UnitCost }
 						data-selling-price={ p.SellingPrice }
-						@click="openEditFromDataset($el.dataset)"
+						@click="openEditFromDataset"
 						class="px-2.5 py-1 text-xs font-medium border border-slate-300 bg-white text-slate-700 hover:bg-slate-50 transition-colors cursor-pointer"
 					>
 						Edit

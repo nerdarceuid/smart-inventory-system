@@ -104,7 +104,9 @@ templ UsersTable(users []store.ListUsersRow, currentAdminID int64) {
 									</form>
 									<button
 										type="button"
-										@click={ fmt.Sprintf("openResetModal(%d, %q)", u.ID, u.Email) }
+										data-user-id={ fmt.Sprintf("%d", u.ID) }
+										data-user-email={ u.Email }
+										@click="openResetFromDataset"
 										class="px-2.5 py-1 rounded text-xs font-medium border border-slate-300 bg-white text-slate-700 hover:bg-slate-50 transition-colors cursor-pointer"
 									>
 										Reset Password

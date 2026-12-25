@@ -128,7 +128,7 @@ templ LedgerTable(result service.StockMovementListResult, isAdmin bool) {
 											data-type={ string(m.MovementType) }
 											data-delta={ formatSignedDelta(m.QuantityDelta) }
 											data-reason={ m.Reason }
-											@click="openVoidFromDataset($el.dataset)"
+											@click="openVoidFromDataset"
 											class="px-2.5 py-1 text-xs font-medium border border-rose-300 bg-white text-rose-700 hover:bg-rose-50 transition-colors cursor-pointer"
 										>
 											Void

@@ -1,0 +1,187 @@
+package partials
+
+import (
+	"fmt"
+	"net/url"
+
+	"github.com/nerdarceuid/smart-inventory-system/internal/service"
+	"github.com/nerdarceuid/smart-inventory-system/internal/store"
+)
+
+func alertTypeBadgeClass(aType store.AlertsAlertType) string {
+	switch aType {
+	case store.AlertsAlertTypeLOWSTOCK:
+		return "bg-rose-50 text-rose-700 border-rose-200"
+	case store.AlertsAlertTypePROJECTEDSTOCKOUT:
+		return "bg-orange-50 text-orange-700 border-orange-200"
+	case store.AlertsAlertTypeDEADSTOCK:
+		return "bg-slate-100 text-slate-700 border-slate-300"
+	default:
+		return "bg-slate-100 text-slate-700 border-slate-200"
+	}
+}
+
+func alertStatusBadgeClass(status store.AlertsStatus) string {
+	switch status {
+	case store.AlertsStatusOPEN:
+		return "bg-orange-500 text-white border-orange-600"
+	case store.AlertsStatusACKNOWLEDGED:
+		return "bg-amber-50 text-amber-800 border-amber-300"
+	case store.AlertsStatusRESOLVED:
+		return "bg-emerald-50 text-emerald-700 border-emerald-200"
+	default:
+		return "bg-slate-100 text-slate-700 border-slate-200"
+	}
+}
+
+templ AlertsTable(result service.AlertListResult, activeStatus store.AlertsStatus, canManage bool) {
+	<div id="alerts-table-wrapper" class="bg-white border border-slate-200 overflow-hidden">
+		<div class="overflow-x-auto">
+			<table class="min-w-full divide-y divide-slate-200 text-sm">
+				<thead class="bg-slate-50 text-xs font-semibold uppercase tracking-wider text-slate-500">
+					<tr>
+						<th scope="col" class="px-4 py-3 text-left">ID / Created (UTC)</th>
+						<th scope="col" class="px-4 py-3 text-left">SKU &amp; Product</th>
+						<th scope="col" class="px-4 py-3 text-left">Type</th>
+						<th scope="col" class="px-4 py-3 text-left">Stock / Reorder</th>
+						<th scope="col" class="px-4 py-3 text-left">Details</th>
+						<th scope="col" class="px-4 py-3 text-left">Status</th>
+						if canManage {
+							<th scope="col" class="px-4 py-3 text-right">Actions</th>
+						}
+					</tr>
+				</thead>
+				<tbody class="divide-y divide-slate-200 bg-white">
+					if len(result.Items) == 0 {
+						<tr>
+							<td colspan="7" class="px-4 py-10 text-center text-sm text-slate-500">
+								No alerts match the selected filter.
+							</td>
+						</tr>
+					}
+					for _, a := range result.Items {
+						<tr class="hover:bg-slate-50/70">
+							<td class="px-4 py-3 whitespace-nowrap">
+								<div class="font-mono text-xs font-semibold text-slate-900">
+									{ fmt.Sprintf("#%d", a.ID) }
+								</div>
+								<div class="font-mono text-[11px] text-slate-500">
+									{ a.CreatedAt.UTC().Format("2006-01-02 15:04") }
+								</div>
+							</td>
+							<td class="px-4 py-3">
+								<a
+									href={ templ.SafeURL("/products?search=" + url.QueryEscape(a.ProductSku)) }
+									hx-get={ "/products?search=" + url.QueryEscape(a.ProductSku) }
+									hx-target="#main-content"
+									hx-push-url="true"
+									class="font-mono text-xs font-semibold text-orange-700 hover:underline"
+								>
+									{ a.ProductSku }
+								</a>
+								<div class="text-xs text-slate-700">{ a.ProductName }</div>
+							</td>
+							<td class="px-4 py-3 whitespace-nowrap">
+								<span class={ "inline-flex items-center px-2 py-0.5 border font-mono text-[11px] font-semibold", alertTypeBadgeClass(a.AlertType) }>
+									{ string(a.AlertType) }
+								</span>
+							</td>
+							<td class="px-4 py-3 font-mono text-xs whitespace-nowrap">
+								<span class="font-bold text-slate-900">{ fmt.Sprintf("%d", a.ProductCurrentQty) }</span>
+								<span class="text-slate-500"> / { fmt.Sprintf("%d", a.ProductReorderPoint) }</span>
+							</td>
+							<td class="px-4 py-3 text-xs text-slate-700 max-w-md">
+								{ a.Message }
+								if a.ResolvedAt.Valid {
+									<div class="font-mono text-[11px] text-emerald-700 mt-0.5">
+										Resolved { a.ResolvedAt.Time.UTC().Format("2006-01-02 15:04") } UTC
+									</div>
+								}
+							</td>
+							<td class="px-4 py-3 whitespace-nowrap">
+								<span class={ "inline-flex items-center px-2 py-0.5 border font-mono text-[11px] font-semibold", alertStatusBadgeClass(a.Status) }>
+									{ string(a.Status) }
+								</span>
+							</td>
+							if canManage {
+								<td class="px-4 py-3 text-right whitespace-nowrap">
+									<div class="inline-flex items-center justify-end gap-1.5">
+										if a.Status == store.AlertsStatusOPEN {
+											<button
+												type="button"
+												hx-post={ fmt.Sprintf("/alerts/%d/acknowledge", a.ID) }
+												hx-swap="none"
+												hx-confirm={ fmt.Sprintf("Acknowledge %s alert #%d for %s?", a.AlertType, a.ID, a.ProductSku) }
+												data-confirm-title="Acknowledge Alert"
+												data-confirm-label="Acknowledge"
+												data-confirm-tone="primary"
+												class="px-2.5 py-1 text-xs font-medium border border-amber-300 bg-amber-50 text-amber-800 hover:bg-amber-100 transition-colors cursor-pointer"
+											>
+												Acknowledge
+											</button>
+										}
+										if a.Status == store.AlertsStatusOPEN || a.Status == store.AlertsStatusACKNOWLEDGED {
+											<button
+												type="button"
+												hx-post={ fmt.Sprintf("/alerts/%d/resolve", a.ID) }
+												hx-swap="none"
+												hx-confirm={ fmt.Sprintf("Mark %s alert #%d for %s as RESOLVED?", a.AlertType, a.ID, a.ProductSku) }
+												data-confirm-title="Resolve Alert"
+												data-confirm-label="Resolve Alert"
+												data-confirm-tone="primary"
+												class="px-2.5 py-1 text-xs font-medium border border-emerald-300 bg-emerald-50 text-emerald-800 hover:bg-emerald-100 transition-colors cursor-pointer"
+											>
+												Resolve
+											</button>
+										} else {
+											<span class="text-xs text-slate-400">—</span>
+										}
+									</div>
+								</td>
+							}
+						</tr>
+					}
+				</tbody>
+			</table>
+		</div>
+		<div class="px-4 py-3 border-t border-slate-200 bg-slate-50 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 text-xs text-slate-600">
+			<span>
+				{ fmt.Sprintf("%d", result.Total) } matching alert(s) — Page { fmt.Sprintf("%d", result.Page) } of { fmt.Sprintf("%d", result.TotalPages) }
+			</span>
+			<div class="flex items-center gap-2">
+				if result.Page > 1 {
+					<button
+						type="button"
+						hx-get={ fmt.Sprintf("/alerts?page=%d", result.Page-1) }
+						hx-include="#alerts-filter-form"
+						hx-target="#alerts-table-wrapper"
+						hx-swap="outerHTML"
+						class="px-2.5 py-1 border border-slate-300 bg-white text-slate-700 hover:bg-slate-100 font-medium cursor-pointer"
+					>
+						Previous
+					</button>
+				} else {
+					<span class="px-2.5 py-1 border border-slate-200 bg-slate-100 text-slate-400 font-medium">
+						Previous
+					</span>
+				}
+				if result.Page < result.TotalPages {
+					<button
+						type="button"
+						hx-get={ fmt.Sprintf("/alerts?page=%d", result.Page+1) }
+						hx-include="#alerts-filter-form"
+						hx-target="#alerts-table-wrapper"
+						hx-swap="outerHTML"
+						class="px-2.5 py-1 border border-slate-300 bg-white text-slate-700 hover:bg-slate-100 font-medium cursor-pointer"
+					>
+						Next
+					</button>
+				} else {
+					<span class="px-2.5 py-1 border border-slate-200 bg-slate-100 text-slate-400 font-medium">
+						Next
+					</span>
+				}
+			</div>
+		</div>
+	</div>
+}

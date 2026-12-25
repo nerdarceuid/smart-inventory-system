@@ -33,19 +33,20 @@ templ Base(title string, csrfToken string, actor *service.Actor) {
 		<head>
 			<meta charset="UTF-8"/>
 			<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
-			<meta name="htmx-config" content='{"responseHandling":[{"code":"204","swap":false},{"code":"[23]..","swap":true},{"code":"400","swap":true},{"code":"401","swap":true},{"code":"403","swap":true},{"code":"404","swap":true},{"code":"409","swap":true},{"code":"422","swap":true},{"code":"429","swap":true},{"code":"[45]..","swap":false,"error":true}]}'/>
+			<meta name="htmx-config" content='{"allowEval":false,"allowScriptTags":false,"includeIndicatorStyles":false,"responseHandling":[{"code":"204","swap":false},{"code":"[23]..","swap":true},{"code":"400","swap":true},{"code":"401","swap":true},{"code":"403","swap":true},{"code":"404","swap":true},{"code":"409","swap":true},{"code":"422","swap":true},{"code":"429","swap":true},{"code":"[45]..","swap":false,"error":true}]}'/>
 			<title>{ title } — Smart Inventory</title>
 			<link rel="stylesheet" href="/static/css/app.css"/>
 			<script src="/static/vendor/htmx.min.js" defer></script>
 			<script src="/static/vendor/sse.js" defer></script>
-			<script src="/static/vendor/alpine.min.js" defer></script>
 			<script src="/static/js/confirm.js" defer></script>
+			<script src="/static/js/ui.js" defer></script>
+			<script src="/static/vendor/alpine.min.js" defer></script>
 		</head>
 		<body
 			class="min-h-full flex flex-col font-sans bg-white"
-			x-data="{ mobileNavOpen: false, sseLive: false }"
-			@htmx:sse-open.window="sseLive = true"
-			@htmx:sse-error.window="sseLive = false"
+			x-data="layoutShell"
+			@htmx:sse-open.window="markSseOpen"
+			@htmx:sse-error.window="markSseError"
 			hx-headers={ csrfHeadersJSON(csrfToken) }
 			if actor != nil {
 				hx-ext="sse"
@@ -116,10 +117,16 @@ templ Base(title string, csrfToken string, actor *service.Actor) {
 						>
 							Ledger
 						</a>
-						<span class="inline-flex items-center px-3 py-1.5 text-slate-500 cursor-not-allowed" title="Coming soon">
+						<a
+							href="/alerts"
+							hx-get="/alerts"
+							hx-target="#main-content"
+							hx-push-url="true"
+							class="inline-flex items-center px-3 py-1.5 text-slate-700 hover:bg-orange-50 hover:text-orange-600 transition-colors"
+						>
 							<span>Alerts</span>
 							@partials.AlertBadge(0)
-						</span>
+						</a>
 						if actor != nil && actor.Role == store.UsersRoleADMIN {
 							<a
 								href="/users"
@@ -136,9 +143,9 @@ templ Base(title string, csrfToken string, actor *service.Actor) {
 						if actor != nil {
 							<div class="hidden sm:flex items-center gap-2 text-xs">
 								<span
-									class="px-1.5 py-0.5 border font-mono text-[10px] uppercase tracking-wider"
-									:class="sseLive ? 'border-emerald-300 bg-emerald-50 text-emerald-700' : 'border-slate-200 bg-slate-50 text-slate-400'"
-									x-text="sseLive ? 'LIVE' : 'SYNC'"
+									class="px-1.5 py-0.5 border font-mono text-[10px] uppercase tracking-wider border-slate-200 bg-slate-50 text-slate-400"
+									:class="sseBadgeClass"
+									x-text="sseBadgeText"
 								>
 									SYNC
 								</span>
@@ -174,7 +181,7 @@ templ Base(title string, csrfToken string, actor *service.Actor) {
 						}
 						<button
 							type="button"
-							@click="mobileNavOpen = !mobileNavOpen"
+							@click="toggleMobileNav"
 							class="md:hidden p-2 rounded-md text-slate-600 hover:text-orange-600 hover:bg-orange-50 focus:outline-none focus:ring-2 focus:ring-orange-400"
 							aria-label="Toggle navigation"
 						>
@@ -187,23 +194,26 @@ templ Base(title string, csrfToken string, actor *service.Actor) {
 					</div>
 				</div>
 				<div x-show="mobileNavOpen" x-cloak class="md:hidden border-t border-orange-200 bg-white px-4 py-3 space-y-1 text-sm">
-					<a href="/" hx-get="/" hx-target="#main-content" hx-push-url="true" @click="mobileNavOpen = false" class="block px-3 py-2 rounded-md text-slate-700 hover:bg-orange-50 hover:text-orange-600">
+					<a href="/" hx-get="/" hx-target="#main-content" hx-push-url="true" @click="closeMobileNav" class="block px-3 py-2 rounded-md text-slate-700 hover:bg-orange-50 hover:text-orange-600">
 						Overview
 					</a>
-					<a href="/products" hx-get="/products" hx-target="#main-content" hx-push-url="true" @click="mobileNavOpen = false" class="block px-3 py-2 rounded-md text-slate-700 hover:bg-orange-50 hover:text-orange-600">
+					<a href="/products" hx-get="/products" hx-target="#main-content" hx-push-url="true" @click="closeMobileNav" class="block px-3 py-2 rounded-md text-slate-700 hover:bg-orange-50 hover:text-orange-600">
 						Inventory
 					</a>
-					<a href="/suppliers" hx-get="/suppliers" hx-target="#main-content" hx-push-url="true" @click="mobileNavOpen = false" class="block px-3 py-2 rounded-md text-slate-700 hover:bg-orange-50 hover:text-orange-600">
+					<a href="/suppliers" hx-get="/suppliers" hx-target="#main-content" hx-push-url="true" @click="closeMobileNav" class="block px-3 py-2 rounded-md text-slate-700 hover:bg-orange-50 hover:text-orange-600">
 						Suppliers
 					</a>
-					<a href="/locations" hx-get="/locations" hx-target="#main-content" hx-push-url="true" @click="mobileNavOpen = false" class="block px-3 py-2 rounded-md text-slate-700 hover:bg-orange-50 hover:text-orange-600">
+					<a href="/locations" hx-get="/locations" hx-target="#main-content" hx-push-url="true" @click="closeMobileNav" class="block px-3 py-2 rounded-md text-slate-700 hover:bg-orange-50 hover:text-orange-600">
 						Locations
 					</a>
-					<a href="/ledger" hx-get="/ledger" hx-target="#main-content" hx-push-url="true" @click="mobileNavOpen = false" class="block px-3 py-2 rounded-md text-slate-700 hover:bg-orange-50 hover:text-orange-600">
+					<a href="/ledger" hx-get="/ledger" hx-target="#main-content" hx-push-url="true" @click="closeMobileNav" class="block px-3 py-2 rounded-md text-slate-700 hover:bg-orange-50 hover:text-orange-600">
 						Ledger
 					</a>
+					<a href="/alerts" hx-get="/alerts" hx-target="#main-content" hx-push-url="true" @click="closeMobileNav" class="block px-3 py-2 rounded-md text-slate-700 hover:bg-orange-50 hover:text-orange-600">
+						Alerts
+					</a>
 					if actor != nil && actor.Role == store.UsersRoleADMIN {
-						<a href="/users" hx-get="/users" hx-target="#main-content" hx-push-url="true" @click="mobileNavOpen = false" class="block px-3 py-2 rounded-md text-slate-700 hover:bg-orange-50 hover:text-orange-600">
+						<a href="/users" hx-get="/users" hx-target="#main-content" hx-push-url="true" @click="closeMobileNav" class="block px-3 py-2 rounded-md text-slate-700 hover:bg-orange-50 hover:text-orange-600">
 							Users
 						</a>
 					}

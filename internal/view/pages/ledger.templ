@@ -11,26 +11,7 @@ import (
 templ Ledger(result service.StockMovementListResult, filter service.StockMovementFilter, products []store.ListAllProductsSummaryRow, isAdmin bool) {
 	<section
 		class="space-y-6"
-		x-data="{
-			voidOpen: false,
-			voidTarget: {
-				id: 0,
-				sku: '',
-				type: '',
-				delta: '',
-				reason: ''
-			},
-			openVoidFromDataset(ds) {
-				this.voidTarget = {
-					id: ds.id,
-					sku: ds.sku || '',
-					type: ds.type || '',
-					delta: ds.delta || '',
-					reason: ds.reason || ''
-				};
-				this.voidOpen = true;
-			}
-		}"
+		x-data="ledgerPage"
 	>
 		<div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
 			<div>
@@ -170,16 +151,16 @@ templ Ledger(result service.StockMovementListResult, filter service.StockMovemen
 				x-show="voidOpen"
 				x-cloak
 				class="fixed inset-0 z-40 flex items-center justify-center bg-slate-950/60 p-4"
-				@keydown.escape.window="voidOpen = false"
+				@keydown.escape.window="closeVoid"
 			>
-				<div class="w-full max-w-md rounded-none bg-white shadow-xl border border-rose-200 p-6 space-y-4" @click.outside="voidOpen = false">
+				<div class="w-full max-w-md rounded-none bg-white shadow-xl border border-rose-200 p-6 space-y-4" @click.outside="closeVoid">
 					<div class="flex items-center justify-between">
 						<h2 class="text-base font-bold text-slate-900">Void Stock Movement</h2>
-						<button type="button" @click="voidOpen = false" class="text-slate-400 hover:text-slate-600 cursor-pointer" aria-label="Close">✕</button>
+						<button type="button" @click="closeVoid" class="text-slate-400 hover:text-slate-600 cursor-pointer" aria-label="Close">✕</button>
 					</div>
 					<div class="border border-rose-200 bg-rose-50 px-3.5 py-2.5 text-xs text-rose-900 space-y-1">
 						<p>
-							Reversing movement <span class="font-mono font-bold" x-text="'#' + voidTarget.id"></span>
+							Reversing movement <span class="font-mono font-bold" x-text="voidIdLabel"></span>
 							(<span class="font-mono font-semibold" x-text="voidTarget.sku"></span> —
 							<span class="font-mono font-semibold" x-text="voidTarget.type"></span>
 							<span class="font-mono font-bold" x-text="voidTarget.delta"></span>).
@@ -190,9 +171,9 @@ templ Ledger(result service.StockMovementListResult, filter service.StockMovemen
 					</div>
 					<form
 						method="post"
-						:action="'/ledger/' + voidTarget.id + '/void'"
-						@submit.prevent="window.smartConfirm({ title: 'Confirm Permanent Movement Void', message: 'Void movement #' + voidTarget.id + ' (' + voidTarget.sku + ' ' + voidTarget.type + ' ' + voidTarget.delta + ')? A compensating VOID entry will be permanently recorded.', confirmLabel: 'Confirm Void', tone: 'danger', onConfirm: () => htmx.ajax('POST', '/ledger/' + voidTarget.id + '/void', { source: $el, swap: 'none' }) })"
-						@htmx:after-request="if ($event.detail.successful) { voidOpen = false; $el.reset(); }"
+						:action="voidAction"
+						@submit.prevent="submitVoid"
+						@htmx:after-request="onVoidAfterRequest"
 						class="space-y-4"
 					>
 						<div>
@@ -210,7 +191,7 @@ templ Ledger(result service.StockMovementListResult, filter service.StockMovemen
 							/>
 						</div>
 						<div class="flex justify-end gap-2 pt-2">
-							<button type="button" @click="voidOpen = false" class="px-3.5 py-2 border border-slate-300 text-sm font-medium text-slate-700 hover:bg-slate-50 cursor-pointer">
+							<button type="button" @click="closeVoid" class="px-3.5 py-2 border border-slate-300 text-sm font-medium text-slate-700 hover:bg-slate-50 cursor-pointer">
 								Cancel
 							</button>
 							<button type="submit" class="px-3.5 py-2 bg-rose-600 text-sm font-semibold text-white hover:bg-rose-700 cursor-pointer">

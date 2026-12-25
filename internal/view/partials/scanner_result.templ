@@ -1,0 +1,154 @@
+package partials
+
+import (
+	"fmt"
+
+	"github.com/nerdarceuid/smart-inventory-system/internal/store"
+)
+
+templ ScannerProductCard(p store.GetProductBySKURow, canEdit bool) {
+	<div class="border border-orange-300 bg-orange-50/50 p-4 space-y-4">
+		<div class="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-3">
+			<div class="space-y-1">
+				<div class="flex flex-wrap items-center gap-2">
+					<span class="px-1.5 py-0.5 bg-orange-500 text-white font-mono text-[10px] font-bold uppercase tracking-wider">
+						SCANNED SKU
+					</span>
+					<span class="font-mono text-sm font-bold text-slate-900">{ p.Sku }</span>
+					<span class={ "inline-flex items-center px-2 py-0.5 border text-[11px] font-medium", stockStatusBadgeClass(p.CurrentQty, p.ReorderPoint) }>
+						{ stockStatusLabel(p.CurrentQty, p.ReorderPoint) }
+					</span>
+				</div>
+				<div class="text-sm font-semibold text-slate-900">{ p.Name }</div>
+				<div class="flex flex-wrap items-center gap-3 text-xs text-slate-600">
+					<span>
+						Bin: <strong class="font-mono text-orange-800">{ p.LocationCode }</strong> ({ p.LocationName })
+					</span>
+					<span>Supplier: { p.SupplierName }</span>
+					<span>Category: { p.Category }</span>
+				</div>
+			</div>
+			<div class="flex items-center gap-4 shrink-0">
+				<div class="text-right">
+					<div class="text-[10px] font-semibold uppercase tracking-wider text-slate-500">On Hand</div>
+					<div class="font-mono text-xl font-bold text-slate-900">{ fmt.Sprintf("%d", p.CurrentQty) }</div>
+					<div class="font-mono text-[11px] text-slate-500">{ fmt.Sprintf("Reorder @ %d", p.ReorderPoint) }</div>
+				</div>
+				<button
+					type="button"
+					@click="clearScannerResult"
+					class="px-2.5 py-1 border border-slate-300 bg-white text-xs font-medium text-slate-600 hover:bg-slate-50 cursor-pointer"
+				>
+					Clear
+				</button>
+			</div>
+		</div>
+
+		if canEdit {
+			<form
+				x-data="scannerQuickStock"
+				data-product-id={ fmt.Sprintf("%d", p.ID) }
+				data-sku={ p.Sku }
+				@submit.prevent="submitQuickStock"
+				@htmx:after-request="onQuickStockDone"
+				class="border-t border-orange-200 pt-3 grid grid-cols-1 sm:grid-cols-12 gap-2.5 items-end"
+			>
+				<input type="hidden" name="movement_type" :value="movementType"/>
+				<div class="sm:col-span-4">
+					<span class="block text-[10px] font-semibold uppercase tracking-wider text-slate-500 mb-1">
+						Quick Action
+					</span>
+					<div class="grid grid-cols-3 gap-1 font-mono text-xs font-semibold">
+						<button type="button" @click="setOut" :class="outTabClass" class="px-2 py-1.5 border transition-colors cursor-pointer">
+							OUT
+						</button>
+						<button type="button" @click="setIn" :class="inTabClass" class="px-2 py-1.5 border transition-colors cursor-pointer">
+							IN
+						</button>
+						<button type="button" @click="setAdj" :class="adjTabClass" class="px-2 py-1.5 border transition-colors cursor-pointer">
+							ADJ
+						</button>
+					</div>
+				</div>
+				<div class="sm:col-span-2">
+					<label for="scanner-quick-qty" class="block text-[10px] font-semibold uppercase tracking-wider text-slate-500 mb-1">
+						<span x-show="isPositiveQtyMode">Qty</span>
+						<span x-show="isSignedDeltaMode">Delta (+/-)</span>
+					</label>
+					<input
+						id="scanner-quick-qty"
+						name="quantity"
+						type="number"
+						value="1"
+						required
+						:min="qtyMin"
+						class="w-full border border-slate-300 bg-white px-2.5 py-1.5 text-sm font-mono focus:border-orange-500 focus:outline-none"
+					/>
+				</div>
+				<div class="sm:col-span-4">
+					<label for="scanner-quick-reason" class="block text-[10px] font-semibold uppercase tracking-wider text-slate-500 mb-1">
+						Reason / Reference
+					</label>
+					<input
+						id="scanner-quick-reason"
+						name="reason"
+						type="text"
+						value="Scanner terminal entry"
+						required
+						maxlength="255"
+						class="w-full border border-slate-300 bg-white px-2.5 py-1.5 text-sm focus:border-orange-500 focus:outline-none"
+					/>
+				</div>
+				<div class="sm:col-span-2">
+					<button
+						type="submit"
+						class="w-full px-3 py-1.5 bg-slate-900 text-sm font-semibold text-white hover:bg-slate-800 transition-colors cursor-pointer"
+					>
+						Commit (↵)
+					</button>
+				</div>
+			</form>
+		} else {
+			<div class="border-t border-orange-200 pt-2.5 flex items-center justify-between text-xs text-slate-600">
+				<span>Read-only viewer lookup. Switch to a Staff or Admin account to record stock movements.</span>
+				<a
+					href={ templ.SafeURL(fmt.Sprintf("/ledger?product_id=%d", p.ID)) }
+					hx-get={ fmt.Sprintf("/ledger?product_id=%d", p.ID) }
+					hx-target="#main-content"
+					hx-push-url="true"
+					class="font-semibold text-orange-700 hover:underline"
+				>
+					View SKU Ledger →
+				</a>
+			</div>
+		}
+	</div>
+}
+
+templ ScannerNotFound(scannedSKU string, canEdit bool) {
+	<div class="border border-rose-300 bg-rose-50 px-4 py-3 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 text-xs text-rose-900">
+		<div>
+			<span class="font-mono font-bold uppercase tracking-wider mr-2">SKU Not Found</span>
+			<span>No catalog product matched scanned code <strong class="font-mono">{ scannedSKU }</strong>.</span>
+		</div>
+		<div class="flex items-center gap-2 shrink-0">
+			if canEdit {
+				<button
+					type="button"
+					data-sku={ scannedSKU }
+					@click="openCreateWithScannedSku"
+					class="px-3 py-1.5 bg-orange-500 text-xs font-semibold text-white hover:bg-orange-600 transition-colors cursor-pointer"
+				>
+					+ Create SKU { scannedSKU }
+				</button>
+			}
+			<button
+				type="button"
+				@click="clearScannerResult"
+				class="px-2.5 py-1.5 border border-rose-300 bg-white text-xs font-medium text-rose-800 hover:bg-rose-100 cursor-pointer"
+			>
+				Dismiss
+			</button>
+		</div>
+	</div>
+}

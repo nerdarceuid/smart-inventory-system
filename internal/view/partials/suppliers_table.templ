@@ -51,7 +51,7 @@ templ SuppliersTable(result service.SupplierListResult, canEdit bool) {
 										data-name={ s.Name }
 										data-contact-email={ s.ContactEmail }
 										data-lead-time={ fmt.Sprintf("%d", s.DefaultLeadTimeDays) }
-										@click="openEditFromDataset($el.dataset)"
+										@click="openEditFromDataset"
 										class="px-2.5 py-1 rounded text-xs font-medium border border-slate-300 bg-white text-slate-700 hover:bg-slate-50 transition-colors cursor-pointer"
 									>
 										Edit
