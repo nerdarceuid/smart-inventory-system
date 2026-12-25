@@ -29,6 +29,7 @@ type RouterConfig struct {
 	Suppliers    *SupplierHandler
 	Locations    *LocationHandler
 	Stock        *StockHandler
+	Alerts       *AlertHandler
 	Events       *EventsHandler
 	Exports      *ExportHandler
 }
@@ -38,6 +39,7 @@ func NewRouter(cfg RouterConfig) http.Handler {
 	r := chi.NewRouter()
 
 	r.Use(middleware.RequestID)
+	r.Use(middleware.SecurityHeaders)
 	r.Use(middleware.Recoverer(cfg.Logger))
 	r.Use(middleware.RequestLogger(cfg.Logger))
 
@@ -60,9 +62,13 @@ func NewRouter(cfg RouterConfig) http.Handler {
 			authed.Post("/logout", cfg.Auth.Logout)
 
 			authed.Get("/products", cfg.Products.Index)
+			authed.Get("/scanner/lookup", cfg.Products.ScannerLookup)
 			authed.Get("/suppliers", cfg.Suppliers.Index)
 			authed.Get("/locations", cfg.Locations.Index)
 			authed.Get("/ledger", cfg.Stock.Index)
+			if cfg.Alerts != nil {
+				authed.Get("/alerts", cfg.Alerts.Index)
+			}
 			authed.Get("/events", cfg.Events.Stream)
 			if cfg.Exports != nil {
 				authed.Post("/ledger/export", cfg.Exports.Create)
@@ -80,6 +86,10 @@ func NewRouter(cfg RouterConfig) http.Handler {
 				staffOrAdmin.Post("/suppliers/{id}", cfg.Suppliers.Update)
 				staffOrAdmin.Post("/locations", cfg.Locations.Create)
 				staffOrAdmin.Post("/locations/{id}", cfg.Locations.Update)
+				if cfg.Alerts != nil {
+					staffOrAdmin.Post("/alerts/{id}/acknowledge", cfg.Alerts.Acknowledge)
+					staffOrAdmin.Post("/alerts/{id}/resolve", cfg.Alerts.Resolve)
+				}
 			})
 
 			authed.Group(func(admin chi.Router) {
