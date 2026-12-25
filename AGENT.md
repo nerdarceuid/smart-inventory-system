@@ -79,9 +79,9 @@ Build strictly phase-by-phase (do not skip ahead or merge phases). Update the st
   * Argon2id hashing, 32-byte Valkey opaque sessions (idle/max TTL, rotation, revocation), HMAC-SHA256 CSRF, Valkey login rate limiting, dual-layer RBAC (`ADMIN`/`STAFF`/`VIEWER`), `--seed-admin`, login/logout, Admin `/users` CRUD UI.
 * **Phase 4 — Master Data CRUD & Live Inventory Workspace** (`Completed`)
   * Suppliers, Locations, and Products services, `validator` rules, dual-render (`HX-Request`) handlers, debounced live search, category/location/low-stock filters, safe `switch` sort allowlist, Alpine.js add/edit modals.
-* **Phase 5 — Append-Only Stock Ledger & Atomic Mutations** (`Pending — Next`)
+* **Phase 5 — Append-Only Stock Ledger & Atomic Mutations** (`Completed`)
   * Transactional `AdjustStock` (`IN`, `OUT`, `ADJUSTMENT`) with `SELECT ... FOR UPDATE`, `422` OOB error toast on negative stock, Admin-only `VoidMovement` (compensating `VOID` row, red UI highlight), Audit Ledger view, `-race` concurrency tests.
-* **Phase 6 — Real-Time Synchronization (Valkey Pub/Sub + HTMX SSE)** (`Pending`)
+* **Phase 6 — Real-Time Synchronization (Valkey Pub/Sub + HTMX SSE)** (`Pending — Next`)
   * Valkey Pub/Sub (`inventory:updates`, `inventory:alerts`), authenticated `/events` SSE broker pushing rendered `.templ` fragments, `htmx-ext-sse` live table & alert badge updates.
 * **Phase 7 — Smart Forecasting, Automated Alerts & Background Exports (Asynq)** (`Pending`)
   * `cmd/worker/main.go`, nightly `forecast:calculate_burn_rates` cron, `OPEN` alert deduplication, decoupled `notify:send_alert` with task deadlines, background CSV/PDF audit ledger exports.

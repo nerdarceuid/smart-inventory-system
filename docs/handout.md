@@ -1,8 +1,8 @@
 # Project Handout — Smart Inventory System
 
 **Last Updated:** 2026-12-25  
-**Current Branch:** `main` (Phases 1–4 implemented)  
-**Next Up:** **Phase 5 — Append-Only Stock Ledger & Atomic Mutations**
+**Current Branch:** `main` (Phases 1–5 implemented)  
+**Next Up:** **Phase 6 — Real-Time Synchronization (Valkey Pub/Sub + HTMX SSE)**
 
 ---
 
@@ -51,6 +51,15 @@
 * **Live Inventory Workspace & Modals ([internal/view/](file:///home/rhovic/Documents/smart-inventory/internal/view/)):**
   * Activated top/mobile nav links in [base.templ](file:///home/rhovic/Documents/smart-inventory/internal/view/layouts/base.templ), plus [products.templ](file:///home/rhovic/Documents/smart-inventory/internal/view/pages/products.templ) / [products_table.templ](file:///home/rhovic/Documents/smart-inventory/internal/view/partials/products_table.templ), [suppliers.templ](file:///home/rhovic/Documents/smart-inventory/internal/view/pages/suppliers.templ) / [suppliers_table.templ](file:///home/rhovic/Documents/smart-inventory/internal/view/partials/suppliers_table.templ), and [locations.templ](file:///home/rhovic/Documents/smart-inventory/internal/view/pages/locations.templ) / [locations_table.templ](file:///home/rhovic/Documents/smart-inventory/internal/view/partials/locations_table.templ) featuring 300ms debounced search, category/location/supplier/low-stock filters, pagination, and Alpine.js add/edit modals.
 
+### Phase 5: Append-Only Stock Ledger & Atomic Mutations (`Completed`)
+* **Transactional Stock Service ([internal/service/stock_service.go](file:///home/rhovic/Documents/smart-inventory/internal/service/stock_service.go)):**
+  * `AdjustStock` (`ADMIN`/`STAFF`) executes `IN`, `OUT`, and `ADJUSTMENT` inside a MySQL transaction under `GetProductForUpdate` (`FOR UPDATE`), checks `int64`-safe non-negative & overflow bounds, inserts the `stock_movements` row, and updates `products.current_qty`.
+  * `VoidMovement` (`ADMIN`-only) enforces consistent `products` -> `stock_movements` lock ordering to prevent deadlocks, rejects double-voiding and void-of-void chains, verifies non-negative reversal balance, marks `is_voided = TRUE` (checked via `RowsAffected() == 1`), and appends a linked compensating `VOID` entry.
+* **Ledger & Stock Handlers ([internal/handler/stock.go](file:///home/rhovic/Documents/smart-inventory/internal/handler/stock.go)) & UI:**
+  * Wired `GET /ledger`, `POST /products/{id}/stock` (`ADMIN`/`STAFF`), and `POST /ledger/{id}/void` (`ADMIN`-only) with `422` OOB error toasts on insufficient stock, `409` on duplicate voids, and `HX-Trigger` refreshes.
+  * Built [ledger.templ](file:///home/rhovic/Documents/smart-inventory/internal/view/pages/ledger.templ) / [ledger_table.templ](file:///home/rhovic/Documents/smart-inventory/internal/view/partials/ledger_table.templ) (red-highlighted voided rows + linked `Reverses #ID` entries + Admin void modal) and the **Adjust Stock** modal on `/products`.
+* **Security & Bug Fixes:** Added `http.MaxBytesReader` (1 MiB) on state-changing requests, `Cache-Control: no-store` on authenticated routes, `SessionMaxTTL` cookie lifetime alignment with Valkey sliding TTL, pagination `int32` overflow clamping, and `400`/`404` HTMX OOB toast handling.
+
 ---
 
 ## 2. Local Development Quickstart
@@ -81,7 +90,6 @@ templ generate && sqlc generate && go test -race -count=1 ./... && golangci-lint
 
 ## 3. Remaining Phases (Where to Resume)
 
-* **Phase 5 (Next):** Append-Only Stock Ledger & Atomic Mutations (`SELECT ... FOR UPDATE`, `422` insufficient stock OOB toast, Admin-only `VoidMovement`, Audit Ledger UI, concurrency `-race` tests).
-* **Phase 6:** Real-Time Synchronization (Valkey Pub/Sub + authenticated `/events` SSE broker + `htmx-ext-sse` live row/badge updates).
+* **Phase 6 (Next):** Real-Time Synchronization (Valkey Pub/Sub + authenticated `/events` SSE broker + `htmx-ext-sse` live row/badge updates).
 * **Phase 7:** Smart Forecasting, Automated Alerts & Background Exports (`cmd/worker`, Asynq nightly burn-rate cron, `OPEN` alert deduplication, outage-safe task deadlines, CSV/PDF exports).
 * **Phase 8:** Dashboard KPIs, Barcode Scanner UX & Production Hardening (KPI cards, alert acknowledge/resolve, keyboard-first scanner flow, strict CSP `default-src 'self'`, `Caddyfile` with `tls internal`, `govulncheck ./...`).
