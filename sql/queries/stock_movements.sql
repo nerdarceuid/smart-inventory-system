@@ -109,3 +109,12 @@ WHERE movement_type = 'OUT'
   AND is_voided = FALSE
   AND created_at >= ?
 GROUP BY product_id;
+
+-- name: CountStockMovements :one
+SELECT COUNT(*)
+FROM stock_movements sm
+WHERE
+    (sqlc.narg('product_id') IS NULL OR sm.product_id = sqlc.narg('product_id'))
+    AND (sqlc.narg('movement_type') IS NULL OR sm.movement_type = sqlc.narg('movement_type'))
+    AND (sqlc.narg('from_created_at') IS NULL OR sm.created_at >= sqlc.narg('from_created_at'))
+    AND (sqlc.narg('to_created_at') IS NULL OR sm.created_at <= sqlc.narg('to_created_at'));

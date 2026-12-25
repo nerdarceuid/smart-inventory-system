@@ -11,6 +11,39 @@ import (
 	"time"
 )
 
+const countStockMovements = `-- name: CountStockMovements :one
+SELECT COUNT(*)
+FROM stock_movements sm
+WHERE
+    (? IS NULL OR sm.product_id = ?)
+    AND (? IS NULL OR sm.movement_type = ?)
+    AND (? IS NULL OR sm.created_at >= ?)
+    AND (? IS NULL OR sm.created_at <= ?)
+`
+
+type CountStockMovementsParams struct {
+	ProductID     sql.NullInt64                  `json:"product_id"`
+	MovementType  NullStockMovementsMovementType `json:"movement_type"`
+	FromCreatedAt sql.NullTime                   `json:"from_created_at"`
+	ToCreatedAt   sql.NullTime                   `json:"to_created_at"`
+}
+
+func (q *Queries) CountStockMovements(ctx context.Context, arg CountStockMovementsParams) (int64, error) {
+	row := q.db.QueryRowContext(ctx, countStockMovements,
+		arg.ProductID,
+		arg.ProductID,
+		arg.MovementType,
+		arg.MovementType,
+		arg.FromCreatedAt,
+		arg.FromCreatedAt,
+		arg.ToCreatedAt,
+		arg.ToCreatedAt,
+	)
+	var count int64
+	err := row.Scan(&count)
+	return count, err
+}
+
 const getStockMovementByID = `-- name: GetStockMovementByID :one
 SELECT
     sm.id,

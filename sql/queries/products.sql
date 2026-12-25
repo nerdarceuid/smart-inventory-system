@@ -148,3 +148,11 @@ FROM products;
 SELECT DISTINCT category
 FROM products
 ORDER BY category ASC;
+
+-- name: ListAllProductsSummary :many
+SELECT
+    id,
+    sku,
+    name
+FROM products
+ORDER BY sku ASC, id ASC;

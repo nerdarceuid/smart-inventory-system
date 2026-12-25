@@ -280,6 +280,44 @@ func (q *Queries) GetProductForUpdate(ctx context.Context, id int64) (GetProduct
 	return i, err
 }
 
+const listAllProductsSummary = `-- name: ListAllProductsSummary :many
+SELECT
+    id,
+    sku,
+    name
+FROM products
+ORDER BY sku ASC, id ASC
+`
+
+type ListAllProductsSummaryRow struct {
+	ID   int64  `json:"id"`
+	Sku  string `json:"sku"`
+	Name string `json:"name"`
+}
+
+func (q *Queries) ListAllProductsSummary(ctx context.Context) ([]ListAllProductsSummaryRow, error) {
+	rows, err := q.db.QueryContext(ctx, listAllProductsSummary)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []ListAllProductsSummaryRow{}
+	for rows.Next() {
+		var i ListAllProductsSummaryRow
+		if err := rows.Scan(&i.ID, &i.Sku, &i.Name); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Close(); err != nil {
+		return nil, err
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const listProductCategories = `-- name: ListProductCategories :many
 SELECT DISTINCT category
 FROM products
