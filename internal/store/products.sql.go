@@ -470,6 +470,60 @@ func (q *Queries) ListProducts(ctx context.Context, arg ListProductsParams) ([]L
 	return items, nil
 }
 
+const listProductsForForecast = `-- name: ListProductsForForecast :many
+SELECT
+    id,
+    sku,
+    name,
+    current_qty,
+    reorder_point,
+    lead_time_days,
+    updated_at
+FROM products
+ORDER BY id ASC
+`
+
+type ListProductsForForecastRow struct {
+	ID           int64     `json:"id"`
+	Sku          string    `json:"sku"`
+	Name         string    `json:"name"`
+	CurrentQty   int32     `json:"current_qty"`
+	ReorderPoint int32     `json:"reorder_point"`
+	LeadTimeDays int32     `json:"lead_time_days"`
+	UpdatedAt    time.Time `json:"updated_at"`
+}
+
+func (q *Queries) ListProductsForForecast(ctx context.Context) ([]ListProductsForForecastRow, error) {
+	rows, err := q.db.QueryContext(ctx, listProductsForForecast)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []ListProductsForForecastRow{}
+	for rows.Next() {
+		var i ListProductsForForecastRow
+		if err := rows.Scan(
+			&i.ID,
+			&i.Sku,
+			&i.Name,
+			&i.CurrentQty,
+			&i.ReorderPoint,
+			&i.LeadTimeDays,
+			&i.UpdatedAt,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Close(); err != nil {
+		return nil, err
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const updateProduct = `-- name: UpdateProduct :execresult
 UPDATE products
 SET

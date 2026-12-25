@@ -174,6 +174,80 @@ func (q *Queries) InsertStockMovement(ctx context.Context, arg InsertStockMoveme
 	)
 }
 
+const listProductFirstMovements = `-- name: ListProductFirstMovements :many
+SELECT
+    product_id,
+    CAST(MIN(created_at) AS DATETIME) AS first_movement_at
+FROM stock_movements
+GROUP BY product_id
+`
+
+type ListProductFirstMovementsRow struct {
+	ProductID       int64     `json:"product_id"`
+	FirstMovementAt time.Time `json:"first_movement_at"`
+}
+
+func (q *Queries) ListProductFirstMovements(ctx context.Context) ([]ListProductFirstMovementsRow, error) {
+	rows, err := q.db.QueryContext(ctx, listProductFirstMovements)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []ListProductFirstMovementsRow{}
+	for rows.Next() {
+		var i ListProductFirstMovementsRow
+		if err := rows.Scan(&i.ProductID, &i.FirstMovementAt); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Close(); err != nil {
+		return nil, err
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const listProductLastOutMovements = `-- name: ListProductLastOutMovements :many
+SELECT
+    product_id,
+    CAST(MAX(created_at) AS DATETIME) AS last_out_at
+FROM stock_movements
+WHERE movement_type = 'OUT'
+  AND is_voided = FALSE
+GROUP BY product_id
+`
+
+type ListProductLastOutMovementsRow struct {
+	ProductID int64     `json:"product_id"`
+	LastOutAt time.Time `json:"last_out_at"`
+}
+
+func (q *Queries) ListProductLastOutMovements(ctx context.Context) ([]ListProductLastOutMovementsRow, error) {
+	rows, err := q.db.QueryContext(ctx, listProductLastOutMovements)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []ListProductLastOutMovementsRow{}
+	for rows.Next() {
+		var i ListProductLastOutMovementsRow
+		if err := rows.Scan(&i.ProductID, &i.LastOutAt); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Close(); err != nil {
+		return nil, err
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const listStockMovements = `-- name: ListStockMovements :many
 SELECT
     sm.id,

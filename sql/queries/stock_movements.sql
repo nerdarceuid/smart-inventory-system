@@ -110,6 +110,22 @@ WHERE movement_type = 'OUT'
   AND created_at >= ?
 GROUP BY product_id;
 
+-- name: ListProductLastOutMovements :many
+SELECT
+    product_id,
+    CAST(MAX(created_at) AS DATETIME) AS last_out_at
+FROM stock_movements
+WHERE movement_type = 'OUT'
+  AND is_voided = FALSE
+GROUP BY product_id;
+
+-- name: ListProductFirstMovements :many
+SELECT
+    product_id,
+    CAST(MIN(created_at) AS DATETIME) AS first_movement_at
+FROM stock_movements
+GROUP BY product_id;
+
 -- name: CountStockMovements :one
 SELECT COUNT(*)
 FROM stock_movements sm

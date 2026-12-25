@@ -156,3 +156,15 @@ SELECT
     name
 FROM products
 ORDER BY sku ASC, id ASC;
+
+-- name: ListProductsForForecast :many
+SELECT
+    id,
+    sku,
+    name,
+    current_qty,
+    reorder_point,
+    lead_time_days,
+    updated_at
+FROM products
+ORDER BY id ASC;
