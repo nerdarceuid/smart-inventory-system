@@ -27,6 +27,10 @@ var (
 	ErrAlreadyVoided = errors.New("stock movement already voided")
 	// ErrCannotVoid indicates a compensating VOID movement cannot itself be voided.
 	ErrCannotVoid = errors.New("cannot void a compensating VOID movement")
+	// ErrExportNotReady indicates a background export job has not finished generating yet.
+	ErrExportNotReady = errors.New("export job not ready")
+	// ErrExportFailed indicates a background export job failed permanently.
+	ErrExportFailed = errors.New("export job failed")
 )
 
 func isDuplicateKeyError(err error) bool {
