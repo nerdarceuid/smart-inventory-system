@@ -60,6 +60,7 @@ func RequireAuth(auth AuthVerifier, cookieSecure bool) func(http.Handler) http.H
 				return
 			}
 
+			w.Header().Set("Cache-Control", "no-store")
 			ctx := service.ContextWithActor(r.Context(), actor)
 			next.ServeHTTP(w, r.WithContext(ctx))
 		})

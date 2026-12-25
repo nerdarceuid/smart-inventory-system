@@ -20,6 +20,8 @@ const (
 	// CSRFFormField is the hidden form field fallback for non-HTMX POST forms.
 	CSRFFormField = "_csrf"
 	csrfNonceLen  = 32
+	// maxFormBodyBytes limits request bodies on state-changing routes to prevent memory exhaustion.
+	maxFormBodyBytes = 1 << 20
 )
 
 type csrfCtxKey struct{}
@@ -55,6 +57,7 @@ func CSRF(authKey []byte, cookieSecure bool) func(http.Handler) http.Handler {
 			}
 
 			if !isSafeHTTPMethod(r.Method) {
+				r.Body = http.MaxBytesReader(w, r.Body, maxFormBodyBytes)
 				if !hasValidCookie {
 					http.Error(w, "invalid or missing CSRF cookie", http.StatusForbidden)
 					return
