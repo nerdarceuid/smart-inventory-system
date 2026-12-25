@@ -107,6 +107,25 @@ func (s *ProductService) GetProduct(ctx context.Context, actor Actor, id int64) 
 	return prod, nil
 }
 
+// GetProductBySKU performs an exact SKU lookup for barcode/QR scanner workflows across all authenticated roles.
+func (s *ProductService) GetProductBySKU(ctx context.Context, actor Actor, rawSKU string) (store.GetProductBySKURow, error) {
+	if err := RequireRole(actor, store.UsersRoleADMIN, store.UsersRoleSTAFF, store.UsersRoleVIEWER); err != nil {
+		return store.GetProductBySKURow{}, err
+	}
+	sku := strings.TrimSpace(rawSKU)
+	if sku == "" || len(sku) > 100 {
+		return store.GetProductBySKURow{}, fmt.Errorf("sku must be between 1 and 100 characters: %w", ErrValidation)
+	}
+	prod, err := s.queries.GetProductBySKU(ctx, sku)
+	if err != nil {
+		if errors.Is(err, sql.ErrNoRows) {
+			return store.GetProductBySKURow{}, ErrNotFound
+		}
+		return store.GetProductBySKURow{}, fmt.Errorf("get product by sku %q: %w", sku, err)
+	}
+	return prod, nil
+}
+
 // NormalizeProductSort maps incoming sort query values through a strict allowlist.
 func NormalizeProductSort(raw string) string {
 	switch strings.TrimSpace(raw) {
