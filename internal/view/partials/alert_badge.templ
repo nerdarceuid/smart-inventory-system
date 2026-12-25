@@ -1,0 +1,25 @@
+package partials
+
+import "fmt"
+
+templ AlertBadge(openCount int64) {
+	if openCount > 0 {
+		<span
+			id="alert-badge"
+			sse-swap="alert-badge"
+			hx-swap="outerHTML"
+			class="ml-1.5 inline-flex items-center px-1.5 py-0.5 text-[11px] font-mono font-semibold bg-orange-500 text-white"
+		>
+			{ fmt.Sprintf("%d", openCount) }
+		</span>
+	} else {
+		<span
+			id="alert-badge"
+			sse-swap="alert-badge"
+			hx-swap="outerHTML"
+			class="ml-1.5 inline-flex items-center px-1.5 py-0.5 text-[11px] font-mono bg-slate-100 text-slate-500 border border-slate-200"
+		>
+			0
+		</span>
+	}
+}

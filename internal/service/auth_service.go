@@ -91,13 +91,27 @@ func (s *AuthService) Logout(ctx context.Context, rawToken string) error {
 	return nil
 }
 
-// AuthenticateSession validates the session token in Valkey and confirms the user remains active in MySQL.
+// AuthenticateSession validates the session token in Valkey, touches the sliding TTL,
+// and confirms the user remains active in MySQL.
 func (s *AuthService) AuthenticateSession(ctx context.Context, rawToken string) (Actor, error) {
 	sess, err := s.sessions.GetAndTouch(ctx, rawToken)
 	if err != nil {
 		return Actor{}, err
 	}
+	return s.verifyActiveUser(ctx, rawToken, sess)
+}
 
+// VerifySessionActive checks whether a session is still valid without refreshing its idle TTL.
+// Used by long-lived SSE streams so idle tabs still expire after SessionIdleTTL while revoked users disconnect promptly.
+func (s *AuthService) VerifySessionActive(ctx context.Context, rawToken string) (Actor, error) {
+	sess, err := s.sessions.Get(ctx, rawToken)
+	if err != nil {
+		return Actor{}, err
+	}
+	return s.verifyActiveUser(ctx, rawToken, sess)
+}
+
+func (s *AuthService) verifyActiveUser(ctx context.Context, rawToken string, sess Session) (Actor, error) {
 	user, err := s.queries.GetUserByID(ctx, sess.UserID)
 	if err != nil {
 		if errors.Is(err, sql.ErrNoRows) {

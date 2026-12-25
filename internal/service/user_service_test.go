@@ -120,6 +120,9 @@ type fakeSessions struct {
 func (f *fakeSessions) Create(context.Context, int64, string, store.UsersRole) (string, error) {
 	return "tok", nil
 }
+func (f *fakeSessions) Get(context.Context, string) (Session, error) {
+	return Session{}, ErrUnauthorized
+}
 func (f *fakeSessions) GetAndTouch(context.Context, string) (Session, error) {
 	return Session{}, ErrUnauthorized
 }

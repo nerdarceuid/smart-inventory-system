@@ -69,9 +69,10 @@ type UpdateProductInput struct {
 
 // ProductService manages product catalog CRUD and filtered inventory queries.
 type ProductService struct {
-	queries  store.Querier
-	validate *validator.Validate
-	logger   *slog.Logger
+	queries   store.Querier
+	validate  *validator.Validate
+	logger    *slog.Logger
+	publisher EventPublisher
 }
 
 // NewProductService constructs a ProductService.
@@ -81,6 +82,29 @@ func NewProductService(queries store.Querier, validate *validator.Validate, logg
 		validate: validate,
 		logger:   logger,
 	}
+}
+
+// SetEventPublisher attaches a best-effort post-commit realtime event publisher.
+func (s *ProductService) SetEventPublisher(pub EventPublisher) {
+	s.publisher = pub
+}
+
+// GetProduct returns a single product row by ID for any authenticated role.
+func (s *ProductService) GetProduct(ctx context.Context, actor Actor, id int64) (store.GetProductByIDRow, error) {
+	if err := RequireRole(actor, store.UsersRoleADMIN, store.UsersRoleSTAFF, store.UsersRoleVIEWER); err != nil {
+		return store.GetProductByIDRow{}, err
+	}
+	if id <= 0 {
+		return store.GetProductByIDRow{}, ErrNotFound
+	}
+	prod, err := s.queries.GetProductByID(ctx, id)
+	if err != nil {
+		if errors.Is(err, sql.ErrNoRows) {
+			return store.GetProductByIDRow{}, ErrNotFound
+		}
+		return store.GetProductByIDRow{}, fmt.Errorf("get product %d: %w", id, err)
+	}
+	return prod, nil
 }
 
 // NormalizeProductSort maps incoming sort query values through a strict allowlist.
@@ -245,6 +269,7 @@ func (s *ProductService) CreateProduct(ctx context.Context, actor Actor, input C
 		slog.Int64("product_id", created.ID),
 		slog.String("sku", created.Sku),
 	)
+	s.publishInventoryUpdate(ctx, InventoryEventProductCreated, created)
 	return created, nil
 }
 
@@ -313,7 +338,23 @@ func (s *ProductService) UpdateProduct(ctx context.Context, actor Actor, input U
 		slog.Int64("product_id", updated.ID),
 		slog.String("sku", updated.Sku),
 	)
+	s.publishInventoryUpdate(ctx, InventoryEventProductUpdated, updated)
 	return updated, nil
+}
+
+func (s *ProductService) publishInventoryUpdate(ctx context.Context, kind InventoryEventKind, p store.GetProductByIDRow) {
+	if s.publisher == nil {
+		return
+	}
+	if err := s.publisher.PublishInventoryUpdate(ctx, InventoryUpdateEvent{
+		Kind:         kind,
+		ProductID:    p.ID,
+		SKU:          p.Sku,
+		CurrentQty:   p.CurrentQty,
+		ReorderPoint: p.ReorderPoint,
+	}); err != nil {
+		s.logger.Warn("publish inventory update", slog.Int64("product_id", p.ID), slog.Any("error", err))
+	}
 }
 
 func (s *ProductService) ensureRelationsExist(ctx context.Context, supplierID, locationID int64) error {

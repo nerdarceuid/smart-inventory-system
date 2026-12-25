@@ -29,6 +29,7 @@ type RouterConfig struct {
 	Suppliers    *SupplierHandler
 	Locations    *LocationHandler
 	Stock        *StockHandler
+	Events       *EventsHandler
 }
 
 // NewRouter wires middleware, static asset serving, health probes, auth, and protected routes.
@@ -61,6 +62,7 @@ func NewRouter(cfg RouterConfig) http.Handler {
 			authed.Get("/suppliers", cfg.Suppliers.Index)
 			authed.Get("/locations", cfg.Locations.Index)
 			authed.Get("/ledger", cfg.Stock.Index)
+			authed.Get("/events", cfg.Events.Stream)
 
 			authed.Group(func(staffOrAdmin chi.Router) {
 				staffOrAdmin.Use(middleware.RequireRole(store.UsersRoleADMIN, store.UsersRoleSTAFF))

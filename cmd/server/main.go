@@ -104,6 +104,9 @@ func run() error {
 		}
 	}()
 
+	eventBus := service.NewValkeyEventBus(rdb, logger)
+	go eventBus.Run(rootCtx)
+
 	sessions := service.NewValkeySessionStore(rdb, cfg.SessionIdleTTL, cfg.SessionMaxTTL)
 	txRunner := service.NewSQLTxRunner(db)
 	authSvc := service.NewAuthService(queries, sessions, validate, logger)
@@ -111,7 +114,9 @@ func run() error {
 	supplierSvc := service.NewSupplierService(queries, validate, logger)
 	locationSvc := service.NewLocationService(queries, validate, logger)
 	productSvc := service.NewProductService(queries, validate, logger)
+	productSvc.SetEventPublisher(eventBus)
 	stockSvc := service.NewStockService(queries, txRunner, validate, logger)
+	stockSvc.SetEventPublisher(eventBus)
 	limiter := middleware.NewLoginRateLimiter(rdb)
 
 	healthHandler := handler.NewHealthHandler(db, redisPinger{client: rdb}, logger)
@@ -122,6 +127,7 @@ func run() error {
 	supplierHandler := handler.NewSupplierHandler(supplierSvc, logger)
 	locationHandler := handler.NewLocationHandler(locationSvc, logger)
 	stockHandler := handler.NewStockHandler(stockSvc, productSvc, logger)
+	eventsHandler := handler.NewEventsHandler(eventBus, productSvc, stockSvc, authSvc, logger)
 
 	router := handler.NewRouter(handler.RouterConfig{
 		Logger:       logger,
@@ -137,6 +143,7 @@ func run() error {
 		Suppliers:    supplierHandler,
 		Locations:    locationHandler,
 		Stock:        stockHandler,
+		Events:       eventsHandler,
 	})
 
 	srv := &http.Server{
