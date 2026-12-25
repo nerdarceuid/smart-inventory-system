@@ -160,6 +160,9 @@ func (h *EventsHandler) dispatchEvent(
 		if err := h.writeComponentEvent(ctx, w, flusher, "alert-badge", partials.AlertBadge(openCount)); err != nil {
 			return err
 		}
+		if err := writeSSEEvent(w, flusher, "alerts-updated", "refresh"); err != nil {
+			return err
+		}
 	}
 	return nil
 }

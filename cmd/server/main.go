@@ -125,18 +125,22 @@ func run() error {
 	productSvc.SetEventPublisher(eventBus)
 	stockSvc := service.NewStockService(queries, txRunner, validate, logger)
 	stockSvc.SetEventPublisher(eventBus)
+	alertSvc := service.NewAlertService(queries, logger)
+	alertSvc.SetEventPublisher(eventBus)
+	dashboardSvc := service.NewDashboardService(queries, cfg.ForecastWindowDays)
 	exportSvc := service.NewExportService(queries, asynqClient, cfg.ExportRetentionTTL, logger)
 	limiter := middleware.NewLoginRateLimiter(rdb)
 	exportLimiter := middleware.NewExportRateLimiter(rdb)
 
 	healthHandler := handler.NewHealthHandler(db, redisPinger{client: rdb}, logger)
-	homeHandler := handler.NewHomeHandler(cfg.AppEnv, healthHandler, logger)
+	homeHandler := handler.NewHomeHandler(cfg.AppEnv, healthHandler, dashboardSvc, logger)
 	authHandler := handler.NewAuthHandler(authSvc, limiter, cfg.SessionMaxTTL, cfg.CookieSecure, cfg.TrustProxyHeaders, logger)
 	userHandler := handler.NewUserHandler(userSvc, logger)
 	productHandler := handler.NewProductHandler(productSvc, supplierSvc, locationSvc, logger)
 	supplierHandler := handler.NewSupplierHandler(supplierSvc, logger)
 	locationHandler := handler.NewLocationHandler(locationSvc, logger)
 	stockHandler := handler.NewStockHandler(stockSvc, productSvc, logger)
+	alertHandler := handler.NewAlertHandler(alertSvc, logger)
 	eventsHandler := handler.NewEventsHandler(eventBus, productSvc, stockSvc, authSvc, logger)
 	exportHandler := handler.NewExportHandler(exportSvc, exportLimiter, logger)
 
@@ -154,6 +158,7 @@ func run() error {
 		Suppliers:    supplierHandler,
 		Locations:    locationHandler,
 		Stock:        stockHandler,
+		Alerts:       alertHandler,
 		Events:       eventsHandler,
 		Exports:      exportHandler,
 	})

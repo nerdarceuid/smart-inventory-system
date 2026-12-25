@@ -5,30 +5,48 @@ import (
 	"net/http"
 	"time"
 
+	"github.com/nerdarceuid/smart-inventory-system/internal/service"
 	"github.com/nerdarceuid/smart-inventory-system/internal/view/pages"
 	"github.com/nerdarceuid/smart-inventory-system/internal/view/partials"
 )
 
-// HomeHandler serves the Phase 1 shell page and live status partial.
+// HomeHandler serves the warehouse KPI overview dashboard and live infrastructure status partial.
 type HomeHandler struct {
-	appEnv string
-	health *HealthHandler
-	logger *slog.Logger
+	appEnv       string
+	health       *HealthHandler
+	dashboardSvc *service.DashboardService
+	logger       *slog.Logger
 }
 
 // NewHomeHandler constructs a HomeHandler.
-func NewHomeHandler(appEnv string, health *HealthHandler, logger *slog.Logger) *HomeHandler {
+func NewHomeHandler(appEnv string, health *HealthHandler, dashboardSvc *service.DashboardService, logger *slog.Logger) *HomeHandler {
 	return &HomeHandler{
-		appEnv: appEnv,
-		health: health,
-		logger: logger,
+		appEnv:       appEnv,
+		health:       health,
+		dashboardSvc: dashboardSvc,
+		logger:       logger,
 	}
 }
 
-// Index renders the main shell view (or partial on HX-Request).
+// Index renders the main Warehouse Overview KPI dashboard (or partial on HX-Request).
 func (h *HomeHandler) Index(w http.ResponseWriter, r *http.Request) {
 	status := h.currentStatus(r)
-	RenderPage(w, r, h.logger, "Overview", pages.Home(status))
+	var overview service.DashboardOverview
+	var canManageAlerts bool
+
+	if actor, ok := service.ActorFromContext(r.Context()); ok {
+		canManageAlerts = canEditMasterData(actor.Role)
+		if h.dashboardSvc != nil {
+			loaded, err := h.dashboardSvc.GetOverview(r.Context(), actor)
+			if err != nil {
+				h.logger.Error("load dashboard overview", slog.Any("error", err))
+			} else {
+				overview = loaded
+			}
+		}
+	}
+
+	RenderPage(w, r, h.logger, "Overview", pages.Home(overview, status, canManageAlerts))
 }
 
 // Status renders only the SystemStatus card partial for HTMX updates.
@@ -38,7 +56,10 @@ func (h *HomeHandler) Status(w http.ResponseWriter, r *http.Request) {
 }
 
 func (h *HomeHandler) currentStatus(r *http.Request) partials.SystemStatus {
-	mysqlUp, valkeyUp := h.health.probe(r.Context())
+	var mysqlUp, valkeyUp bool
+	if h.health != nil {
+		mysqlUp, valkeyUp = h.health.probe(r.Context())
+	}
 	return partials.SystemStatus{
 		AppEnv:    h.appEnv,
 		MySQLUp:   mysqlUp,

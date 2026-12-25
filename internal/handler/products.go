@@ -1,9 +1,11 @@
 package handler
 
 import (
+	"errors"
 	"log/slog"
 	"net/http"
 	"strconv"
+	"strings"
 
 	"github.com/go-chi/chi/v5"
 
@@ -177,4 +179,35 @@ func (h *ProductHandler) respondMutationSuccess(w http.ResponseWriter, r *http.R
 	}
 	w.Header().Set("HX-Trigger", "productsChanged")
 	RenderOOBToast(w, r, h.logger, http.StatusOK, "success", msg)
+}
+
+// ScannerLookup resolves an exact barcode/QR SKU string into an interactive quick-action partial.
+func (h *ProductHandler) ScannerLookup(w http.ResponseWriter, r *http.Request) {
+	actor, ok := service.ActorFromContext(r.Context())
+	if !ok {
+		http.Error(w, http.StatusText(http.StatusUnauthorized), http.StatusUnauthorized)
+		return
+	}
+
+	rawSKU := strings.TrimSpace(r.URL.Query().Get("sku"))
+	if rawSKU == "" {
+		w.WriteHeader(http.StatusNoContent)
+		return
+	}
+	if len(rawSKU) > 100 {
+		rawSKU = rawSKU[:100]
+	}
+
+	canEdit := canEditMasterData(actor.Role)
+	prod, err := h.productSvc.GetProductBySKU(r.Context(), actor, rawSKU)
+	if err != nil {
+		if errors.Is(err, service.ErrNotFound) {
+			RenderPartial(w, r, h.logger, http.StatusOK, partials.ScannerNotFound(rawSKU, canEdit))
+			return
+		}
+		respondServiceError(w, r, h.logger, err, productErrMessages)
+		return
+	}
+
+	RenderPartial(w, r, h.logger, http.StatusOK, partials.ScannerProductCard(prod, canEdit))
 }
