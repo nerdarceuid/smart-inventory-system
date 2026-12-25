@@ -111,15 +111,17 @@ func run() error {
 	supplierSvc := service.NewSupplierService(queries, validate, logger)
 	locationSvc := service.NewLocationService(queries, validate, logger)
 	productSvc := service.NewProductService(queries, validate, logger)
+	stockSvc := service.NewStockService(queries, txRunner, validate, logger)
 	limiter := middleware.NewLoginRateLimiter(rdb)
 
 	healthHandler := handler.NewHealthHandler(db, redisPinger{client: rdb}, logger)
 	homeHandler := handler.NewHomeHandler(cfg.AppEnv, healthHandler, logger)
-	authHandler := handler.NewAuthHandler(authSvc, limiter, cfg.SessionIdleTTL, cfg.CookieSecure, cfg.TrustProxyHeaders, logger)
+	authHandler := handler.NewAuthHandler(authSvc, limiter, cfg.SessionMaxTTL, cfg.CookieSecure, cfg.TrustProxyHeaders, logger)
 	userHandler := handler.NewUserHandler(userSvc, logger)
 	productHandler := handler.NewProductHandler(productSvc, supplierSvc, locationSvc, logger)
 	supplierHandler := handler.NewSupplierHandler(supplierSvc, logger)
 	locationHandler := handler.NewLocationHandler(locationSvc, logger)
+	stockHandler := handler.NewStockHandler(stockSvc, productSvc, logger)
 
 	router := handler.NewRouter(handler.RouterConfig{
 		Logger:       logger,
@@ -134,6 +136,7 @@ func run() error {
 		Products:     productHandler,
 		Suppliers:    supplierHandler,
 		Locations:    locationHandler,
+		Stock:        stockHandler,
 	})
 
 	srv := &http.Server{
