@@ -1,8 +1,8 @@
 # Project Handout — Smart Inventory System
 
 **Last Updated:** 2026-12-25  
-**Current Branch:** `main` (Phases 1–6 implemented)  
-**Next Up:** **Phase 7 — Smart Forecasting, Automated Alerts & Background Exports (Asynq)**
+**Current Branch:** `main` (Phases 1–7 implemented)  
+**Next Up:** **Phase 8 — Dashboard KPIs, Barcode Scanner UX & Production Hardening**
 
 ---
 
@@ -70,6 +70,18 @@
 * **Sharp-Cornered Live SSE UI:**
   * Wired `hx-ext="sse" sse-connect="/events"` in [base.templ](file:///home/rhovic/Documents/smart-inventory/internal/view/layouts/base.templ) with sharp-cornered [alert_badge.templ](file:///home/rhovic/Documents/smart-inventory/internal/view/partials/alert_badge.templ), live `ProductRow` swaps in [products_table.templ](file:///home/rhovic/Documents/smart-inventory/internal/view/partials/products_table.templ), and `sse:ledger-updated` / `sse:products-list-updated` triggers.
 
+### Phase 7: Smart Forecasting, Automated Alerts & Background Exports (Asynq) (`Completed`)
+* **Asynq Worker & Cron Scheduler ([cmd/worker/main.go](file:///home/rhovic/Documents/smart-inventory/cmd/worker/main.go), [internal/worker/](file:///home/rhovic/Documents/smart-inventory/internal/worker/)):**
+  * Priority-weighted Valkey-backed Asynq server (`critical`, `default`, `exports`) and UTC cron scheduler registering nightly `forecast:calculate_burn_rates` (`FORECAST_CRON_SPEC`, default `0 2 * * *`), plus `--run-forecast-now` CLI flag and graceful `SIGINT`/`SIGTERM` shutdown.
+* **30-Day Burn-Rate Forecasting & Alert Deduplication ([internal/service/forecast_service.go](file:///home/rhovic/Documents/smart-inventory/internal/service/forecast_service.go)):**
+  * Evaluates `LOW_STOCK`, `PROJECTED_STOCKOUT` (`days_until_stockout <= lead_time_days`), and `DEAD_STOCK` (no outbound movement in `DEAD_STOCK_WINDOW_DAYS`) using `sqlc` queries (`ListProductsForForecast`, `SumOutMovementsSince`, `ListProductFirstMovements`, `ListProductLastOutMovements`).
+  * Locks product rows (`FOR UPDATE`) and checks `GetActiveAlertByProductAndType` (`OPEN`/`ACKNOWLEDGED`) before inserting to guarantee deduplication, publishes live `inventory:alerts` SSE updates, and enqueues `notify:send_alert` with outage-safe `asynq.Deadline(now + ALERT_NOTIFY_MAX_AGE)`.
+* **Minimal Outbound Alert Delivery ([internal/service/notification_service.go](file:///home/rhovic/Documents/smart-inventory/internal/service/notification_service.go)):**
+  * Skips non-`OPEN` alerts, sends minimal operational details (SKU, current count, reorder point, internal link—no unit costs or financial dumps) via optional SMTP (`STARTTLS`/TLS) and HMAC-signed webhook, and succeeds cleanly in LAN-only mode when external channels are unconfigured.
+* **Background CSV & PDF Audit Ledger Exports ([internal/service/export_service.go](file:///home/rhovic/Documents/smart-inventory/internal/service/export_service.go), [pdf_report.go](file:///home/rhovic/Documents/smart-inventory/internal/service/pdf_report.go), [internal/handler/exports.go](file:///home/rhovic/Documents/smart-inventory/internal/handler/exports.go)):**
+  * Enqueues `export:audit_ledger` jobs with Asynq result retention (`EXPORT_RETENTION_TTL`), Valkey sliding-window rate limiting ([ExportRateLimiter](file:///home/rhovic/Documents/smart-inventory/internal/middleware/ratelimit.go)), per-user ownership checks, CSV formula injection sanitization, and zero-dependency pure-Go multi-page PDF 1.4 tabular report generation.
+  * Wired **Export CSV** / **Export PDF** buttons on [ledger.templ](file:///home/rhovic/Documents/smart-inventory/internal/view/pages/ledger.templ) with live HTMX status polling ([export_status.templ](file:///home/rhovic/Documents/smart-inventory/internal/view/partials/export_status.templ)) and one-click secure download (`/exports/{id}/download`).
+
 ---
 
 ## 2. Local Development Quickstart
@@ -86,9 +98,10 @@ docker exec -i -e MYSQL_PWD=rootdevpass smart-inventory-mysql-1 mysql -u root < 
 # 3. Seed an initial Admin account
 go run ./cmd/server --seed-admin --seed-email=admin@warehouse.local --seed-password='AdminPass123456!'
 
-# 4. Build CSS & run dev server with hot reload (in separate terminals)
+# 4. Build CSS, run dev server with hot reload, and run Asynq worker (in separate terminals)
 tailwindcss -i ./static/css/input.css -o ./static/css/app.css --watch
 air
+go run ./cmd/worker
 ```
 
 ### Verification Commands (Run After Every Phase)
@@ -100,5 +113,4 @@ templ generate && sqlc generate && go test -race -count=1 ./... && golangci-lint
 
 ## 3. Remaining Phases (Where to Resume)
 
-* **Phase 7 (Next):** Smart Forecasting, Automated Alerts & Background Exports (`cmd/worker`, Asynq nightly burn-rate cron, `OPEN` alert deduplication, outage-safe task deadlines, CSV/PDF exports).
-* **Phase 8:** Dashboard KPIs, Barcode Scanner UX & Production Hardening (KPI cards, alert acknowledge/resolve, keyboard-first scanner flow, strict CSP `default-src 'self'`, `Caddyfile` with `tls internal`, `govulncheck ./...`).
+* **Phase 8 (Next):** Dashboard KPIs, Barcode Scanner UX & Production Hardening (KPI cards, alert acknowledge/resolve, keyboard-first scanner flow, strict CSP `default-src 'self'`, `Caddyfile` with `tls internal`, `govulncheck ./...`).

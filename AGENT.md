@@ -83,7 +83,7 @@ Build strictly phase-by-phase (do not skip ahead or merge phases). Update the st
   * Transactional `AdjustStock` (`IN`, `OUT`, `ADJUSTMENT`) with `SELECT ... FOR UPDATE`, `422` OOB error toast on negative stock, Admin-only `VoidMovement` (compensating `VOID` row, red UI highlight), Audit Ledger view, `-race` concurrency tests.
 * **Phase 6 — Real-Time Synchronization (Valkey Pub/Sub + HTMX SSE)** (`Completed`)
   * Valkey Pub/Sub (`inventory:updates`, `inventory:alerts`), authenticated `/events` SSE broker pushing rendered `.templ` fragments, `htmx-ext-sse` live table & alert badge updates.
-* **Phase 7 — Smart Forecasting, Automated Alerts & Background Exports (Asynq)** (`Pending — Next`)
+* **Phase 7 — Smart Forecasting, Automated Alerts & Background Exports (Asynq)** (`Completed`)
   * `cmd/worker/main.go`, nightly `forecast:calculate_burn_rates` cron, `OPEN` alert deduplication, decoupled `notify:send_alert` with task deadlines, background CSV/PDF audit ledger exports.
-* **Phase 8 — Dashboard KPIs, Barcode Scanner UX & Production Hardening** (`Pending`)
+* **Phase 8 — Dashboard KPIs, Barcode Scanner UX & Production Hardening** (`Pending — Next`)
   * Dashboard KPI cards & alert acknowledge/resolve, keyboard-first barcode/QR scanner UX, strict `Content-Security-Policy` (`default-src 'self'`), production `Caddyfile` (`tls internal`), `govulncheck ./...`, final verification.

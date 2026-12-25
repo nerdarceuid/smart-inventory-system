@@ -14,7 +14,7 @@ Track every backend dependency, self-hosted frontend asset, and dev/ops tool her
 | **templ** | Implemented | `github.com/a-h/templ` | Compile-time type-safe HTML templating for HTMX |
 | **MySQL Driver** | Implemented | `github.com/go-sql-driver/mysql` | Pure Go MySQL driver for `database/sql` |
 | **go-redis** | Implemented | `github.com/redis/go-redis/v9` | Valkey client for sessions, rate limits, and Pub/Sub |
-| **Asynq** | Not Implemented | `github.com/hibiken/asynq` | Background worker queue and cron scheduler on Valkey |
+| **Asynq** | Implemented | `github.com/hibiken/asynq` | Background worker queue and cron scheduler on Valkey |
 | **x/crypto** | Implemented | `golang.org/x/crypto` | Argon2id password hashing |
 | **Validator** | Implemented | `github.com/go-playground/validator/v10` | Struct-based form and payload validation |
 | **UUID** | Implemented | `github.com/google/uuid` | Public IDs and request correlation IDs |
