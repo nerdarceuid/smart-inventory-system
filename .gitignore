@@ -17,3 +17,5 @@ Thumbs.db
 static/css/app.css
 *.md
 !AGENT.md
+docs/assets/
+docs/assets
