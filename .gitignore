@@ -15,7 +15,5 @@ dist/
 Thumbs.db
 *_templ.go
 static/css/app.css
-*.md
-!AGENT.md
+docs/DIAGRAMS.md
 docs/assets/
-docs/assets
