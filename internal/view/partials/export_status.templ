@@ -55,6 +55,7 @@ templ ExportJobStatus(status service.ExportJobStatus) {
 		<div
 			id="export-job-card"
 			hx-get={ fmt.Sprintf("/exports/%s", status.JobID) }
+			hx-target="this"
 			hx-trigger="every 1s"
 			hx-swap="outerHTML"
 			class="border border-orange-300 bg-orange-50 px-4 py-3 flex items-center justify-between gap-3 text-xs text-orange-900"
